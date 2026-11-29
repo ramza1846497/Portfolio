@@ -1,0 +1,5 @@
+# audio.device で HDMI などの出力先を名前指定したいとき
+sounddevice>=0.4
+numpy>=1.24
+# network.backend: scapy を使うとき（Windowsは別途 Npcap が必要）
+scapy>=2.5

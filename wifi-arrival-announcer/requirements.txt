@@ -1,0 +1,5 @@
+# 必須
+PyYAML>=6.0
+
+# Open JTalk（VOICEVOXが無いときの代替。Windows/Mac/Linux用のビルド済みパッケージ）
+pyopenjtalk-plus>=0.4

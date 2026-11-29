@@ -1,0 +1,19 @@
+# systemd ユーザーサービス（音声をユーザーのセッションで鳴らすため user 単位で動かす）
+# 配置: ~/.config/systemd/user/wifi-announcer.service
+# WorkingDirectory と ExecStart のパスは自分の環境に合わせて書き換えてください。
+[Unit]
+Description=Wi-Fi arrival announcer (station style)
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/wifi-arrival-announcer
+ExecStart=%h/wifi-arrival-announcer/.venv/bin/python -m announcer --config %h/wifi-arrival-announcer/config.yaml
+Restart=always
+RestartSec=10
+# ログはファイル(logs/announcer.log)にも出るが、journalctl --user -u wifi-announcer でも見られる
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

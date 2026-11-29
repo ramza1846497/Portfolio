@@ -72,3 +72,10 @@ fresh install and won't override it. Reset it directly instead:
 ```
 docker compose exec grafana grafana-cli admin reset-admin-password <new-password>
 ```
+
+## Wi-Fi arrival announcer
+
+[`wifi-arrival-announcer/`](wifi-arrival-announcer/) — a small resident Python tool for Windows
+that plays a train-station-style announcement (original sine-wave chime + local Japanese TTS:
+VOICEVOX / Open JTalk) through the HDMI speaker when a family member's phone joins the home Wi-Fi.
+See its README for setup.
