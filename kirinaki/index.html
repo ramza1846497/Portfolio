@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>霧鳴の谷 探究者TRPG</title>
+<meta name="claude:search" content="ブラウザで一人で遊ぶTRPG。探究者として霧の谷に棲む大型生物・霧鳴竜ネブラスの生態を3日間調べ、痕跡から正体を推理して報告書を出す。d6ダイスプール判定、挿絵つきの谷の地図、時間帯と天候、気配が高まると起きる遭遇演出、生態図鑑、効果音と環境音がある。青白く光る苔と霧の夜の谷を描いた、深い青緑の画面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#08161a;--deep:#050e11;--panel:#0f2328;--panel2:#132d33;--line:#264a4f;--ink:#e4efe9;--mute:#97b3ad;--moss:#9ff6e0;--mossd:#3fae98;--lamp:#ffd58a;--warn:#ff7a5c;--paper:#d9e4dd;--pink:#1b2b2a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400;line-height:1.1;margin:0 0 .4em}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;text-align:start;transition:border-color .15s,background .15s,transform .1s}
+button:hover:not(:disabled){border-color:var(--moss);background:var(--panel2)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--moss);outline-offset:2px}
+button:disabled{opacity:.42;cursor:not-allowed}
+.pri{background:var(--moss);color:#06201b;border-color:var(--moss);font-weight:700;text-align:center}
+.pri:hover:not(:disabled){background:#c4fff0;border-color:#c4fff0}
+small{font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw) 64px}
+.ic{width:18px;height:18px;flex:none;vertical-align:-3px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;background:radial-gradient(ellipse 80% 75% at 50% 50%,transparent 62%,#ff3b2050 100%);transition:opacity 1.2s}
+#vig.pulse{animation:vp 1.6s ease-in-out infinite}
+@keyframes vp{50%{opacity:calc(var(--va) * .55)}}
+#snd{position:fixed;right:12px;top:12px;z-index:30;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:#0a1a1ecc;text-align:center}
+#snd svg{width:22px;height:22px}
+.glow{animation:gl 3.2s ease-in-out infinite alternate}
+@keyframes gl{from{opacity:.35}to{opacity:1}}
+.drift{animation:dr 28s ease-in-out infinite alternate}
+.drift.b{animation-duration:37s;animation-direction:alternate-reverse}
+@keyframes dr{from{transform:translateX(-46px)}to{transform:translateX(46px)}}
+.flick{transform-box:fill-box;transform-origin:50% 100%;animation:fk .35s ease-in-out infinite alternate}
+@keyframes fk{from{transform:scaleY(.86) skewX(-3deg)}to{transform:scaleY(1.08) skewX(3deg)}}
+.flow{animation:fl 2.4s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-40}}
+.shake{animation:sh .5s cubic-bezier(.36,.07,.19,.97) 3}
+@keyframes sh{20%{transform:translate(-6px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(4px,-2px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* title */
+.hero{position:relative;height:100vh;min-height:560px;overflow:hidden;background:var(--deep)}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
+.walk{animation:wk 90s linear -38s infinite}
+@keyframes wk{from{transform:translateX(980px)}to{transform:translateX(-420px)}}
+.hero .t{position:absolute;left:0;right:0;bottom:0;padding:40px max(16px,5vw) max(36px,6vh);background:linear-gradient(transparent,#050e11f2 55%)}
+.hero .t>div{max-width:1240px;margin:0 auto}
+.hero h1{font-size:clamp(52px,12vw,120px);letter-spacing:.06em;margin:0;color:#eaf7f2;text-shadow:0 0 40px #9ff6e055}
+.hero .sub{margin:4px 0 6px;color:var(--moss);font-weight:700}
+.hero .lede{margin:0 0 22px;color:var(--mute);max-width:36em}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.hero .row button{min-width:200px;padding:14px 20px}
+
+/* create */
+.create{padding-top:40px}
+.create h2{font-size:clamp(32px,5vw,48px)}
+.brief{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start;background:var(--paper);color:#13201e;border-radius:4px 14px 14px 4px;padding:18px 20px;margin:12px 0 18px;box-shadow:0 10px 30px #0008}
+.brief b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:18px;margin-bottom:4px}
+.seal{width:64px;height:64px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin-bottom:22px}
+summary{cursor:pointer;font-weight:700;min-height:30px}
+details ul{padding-left:1.2em;margin:.5em 0 .3em}
+label.nm{display:block;font-weight:700;margin:14px 0 6px;max-width:420px}
+input{font:inherit;font-size:16px;width:100%;margin-top:6px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#06141a;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px;margin-bottom:22px}
+.grid button{display:grid;gap:4px;align-content:start;padding:14px}
+.grid button.on{border-color:var(--moss);box-shadow:inset 0 0 0 1px var(--moss),0 0 24px #9ff6e022;background:var(--panel2)}
+.grid b{font-size:17px}.grid small{color:var(--mute);line-height:1.5}
+.sb{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:2px 8px;font-size:13px;color:var(--mute);margin-top:6px}
+.sb i{display:flex;gap:3px;align-items:center}.sb i span{width:14px;height:6px;border-radius:3px;background:var(--line)}.sb i span.f{background:var(--moss)}
+h3{font-size:20px;margin-top:22px}
+
+/* hud */
+.hud{position:sticky;top:0;z-index:6;background:#06141ae8;border-bottom:1px solid var(--line);padding:10px max(16px,4vw) 10px;padding-right:64px;backdrop-filter:blur(6px)}
+.hud>div{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;align-items:center}
+@media(max-width:700px){.hud>div{grid-template-columns:1fr}}
+.when{display:flex;align-items:center;gap:10px}
+.when b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:20px;white-space:nowrap}
+.dial{width:54px;height:30px;flex:none}
+.wx{font-size:13px;color:var(--mute);line-height:1.35}
+.wx b{display:block;font-family:inherit;font-size:14px;color:var(--ink);font-weight:700}
+.bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;font-size:13px;color:var(--mute)}
+.bars>div{line-height:1.3}
+.bars b{color:var(--ink);font-size:15px}
+.seg{display:flex;gap:2px;margin-top:4px}.seg i{flex:1;height:7px;border-radius:2px;background:#183236}
+.seg i.f{background:var(--moss)}.seg.al i.f{background:linear-gradient(#ffb36b,#ff7a5c)}.seg.al i.f.hi{background:#ff5a3c;box-shadow:0 0 6px #ff5a3c}
+.seg.hp i.f.lo{background:var(--warn)}
+.bump{animation:bp .6s}
+@keyframes bp{30%{transform:scale(1.25);color:var(--warn)}}
+
+.tabs{display:flex;gap:6px;margin:16px 0}
+.tabs button{flex:1;text-align:center;padding:9px 6px;font-size:15px;font-weight:700}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs em{font-style:normal;color:var(--moss);margin-left:4px}.tabs button.on em{color:#16735f}
+
+/* explore */
+.ex{display:grid;gap:18px}
+@media(min-width:900px){.ex{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start}.mapc{position:sticky;top:96px}}
+.map{width:100%;height:auto;display:block;border-radius:16px;border:1px solid var(--line);background:#0a1b1e;touch-action:manipulation}
+.map text{font-size:13px;fill:#eaf5f0;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;paint-order:stroke;stroke:#061114;stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+.map .go{cursor:pointer}
+.map .ring{transform-box:fill-box;transform-origin:center;animation:rg 1.8s ease-out infinite}
+@keyframes rg{from{transform:scale(.8);opacity:.9}to{transform:scale(1.5);opacity:0}}
+.map .go:hover .base,.map .go:focus .base{stroke-width:3.5}
+.mapnote{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.loc{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.scene{display:block;width:100%;height:auto;aspect-ratio:8/3.2}
+.lb{padding:16px 18px 18px}
+.lb h2{font-size:clamp(26px,3vw,34px);margin:0}
+.dz{display:inline-flex;gap:6px;align-items:center;font-size:13px;padding:2px 10px;border-radius:20px;border:1px solid var(--line);color:var(--mute);margin:8px 0}
+.dz.l1{border-color:var(--mossd);color:var(--moss)}.dz.l2{border-color:#c8843f;color:#ffc36b}.dz.l3{border-color:var(--warn);color:var(--warn)}
+.lb>p{color:#c7d8d2;margin:.2em 0 .9em}
+.acts{display:grid;gap:8px}
+.acts button{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 10px;align-items:center}
+.acts button .ic{width:22px;height:22px;grid-row:span 2;color:var(--moss)}
+.acts button small{color:var(--mute);grid-column:2}
+.acts .done{border-style:dashed}.acts .done .ic{color:var(--mute)}
+.acts .mv .ic{color:var(--lamp)}
+.pips{display:inline-flex;gap:3px;vertical-align:middle;margin:0 2px}.pips i{width:8px;height:8px;border-radius:2px;background:var(--mute)}
+.sub{font-size:13px;color:var(--mute);margin:18px 0 8px;font-weight:700}
+.toast{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:var(--paper);color:#13201e;border-radius:6px 14px 14px 6px;padding:12px 16px;margin:0 0 14px;box-shadow:0 8px 30px #0009;animation:tin .7s cubic-bezier(.2,.9,.3,1.2)}
+.toast b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:18px}
+.toast small{color:#3d5551;font-weight:700}
+.toast svg{width:44px;height:44px}
+@keyframes tin{from{transform:translateY(-14px) rotate(-2deg);opacity:0}}
+.log{list-style:none;padding:0;margin:0;font-size:14px}
+.log li{padding:8px 0;border-bottom:1px solid #1d3a3e}
+.log li span{color:var(--mute);font-size:13px;margin-right:8px}
+.log li:first-child{animation:lf .8s}
+@keyframes lf{from{opacity:0;transform:translateX(-8px)}}
+.log .good{color:var(--moss)}.log .bad{color:#ffb39b}.log .clue{color:var(--lamp);font-weight:700}
+
+/* book & paper */
+.paper{background:var(--paper);color:#13201e;border-radius:6px 16px 16px 6px;padding:clamp(16px,3vw,32px);box-shadow:0 14px 40px #000a;background-image:linear-gradient(90deg,#0000 0 31px,#b9473a33 31px 32px,#0000 32px),repeating-linear-gradient(#0000 0 31px,#8fa9a333 31px 32px)}
+.paper h2,.paper h3{color:#0d1c1a}
+.paper .mute{color:#4a625d}
+.plate{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:700px){.plate{grid-template-columns:1fr}}
+.plate svg{width:100%;height:auto;display:block}
+.pct{font-family:"Dela Gothic One",sans-serif;font-size:56px;line-height:1;color:#16735f}
+.meter{height:10px;border-radius:5px;background:#b9c9c2;overflow:hidden;margin:8px 0}.meter span{display:block;height:100%;background:#16735f}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:4px 24px;margin-top:10px}
+.cat h3{font-size:17px;margin:18px 0 6px;color:#2a4642}
+.clue{background:#eef4ef;border:1px solid #b9c9c2;border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:15px}
+.clue b{display:block}.clue.k{border-color:#16735f;box-shadow:inset 3px 0 0 #16735f}
+.clue.q{color:#7b918b;border-style:dashed;background:transparent}
+.sp{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:16px;align-items:center;margin-top:22px;border-top:1px dashed #9db3ac;padding-top:18px}
+.stg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.stg div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 4px;font-size:14px}
+.stg b{display:block;font-size:30px;font-family:"Dela Gothic One",sans-serif;font-weight:400;color:var(--moss);line-height:1.2}
+.stg small{color:var(--mute)}
+.me h2{font-size:34px;margin-top:8px}
+.inv{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.inv div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+
+/* report & end */
+.report{padding-top:32px}
+.report h2{font-size:clamp(30px,4vw,44px)}
+.choice{display:grid;gap:10px;margin:10px 0 18px}
+.choice button{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:center;background:#eef4ef;color:#13201e;border-color:#b9c9c2;padding:14px}
+.choice button:hover:not(:disabled){background:#fff;border-color:#16735f}
+.choice button.on{border-color:#16735f;box-shadow:inset 0 0 0 2px #16735f;background:#fff}
+.choice button span{width:38px;height:38px;border-radius:50%;border:2px solid #16735f;display:grid;place-items:center;font-family:"Dela Gothic One",sans-serif;color:#16735f}
+.choice button.on span{background:#16735f;color:#fff}
+.end{padding-top:32px;display:grid;gap:24px}
+@media(min-width:860px){.end{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center}}
+.stamp{width:min(240px,60vw);height:min(240px,60vw);border-radius:50%;border:8px double var(--moss);display:grid;place-items:center;font-family:"Dela Gothic One",sans-serif;font-size:min(140px,34vw);color:var(--moss);line-height:1;transform:rotate(-8deg);animation:stp .6s cubic-bezier(.3,1.6,.5,1) .4s both;margin:10px auto;text-shadow:0 0 30px #9ff6e055}
+.stamp.low{border-color:var(--warn);color:var(--warn);text-shadow:0 0 30px #ff7a5c55}
+@keyframes stp{from{transform:scale(3) rotate(-30deg);opacity:0}}
+.end h2{font-size:clamp(30px,4vw,44px)}
+.end .art{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:20;background:#020809d9;display:flex;align-items:center;justify-content:center;padding:16px;animation:fi .25s}
+#modal[hidden]{display:none}
+@keyframes fi{from{opacity:0}}
+#modal .card{background:linear-gradient(#10262b,#0a1a1e);border:1px solid var(--mossd);border-radius:18px;padding:22px;max-width:480px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 0 60px #9ff6e01a;animation:ci .35s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes ci{from{transform:translateY(16px) scale(.97);opacity:0}}
+.mk{font-size:13px;color:var(--moss);margin:0 0 4px;font-weight:700}.mk.warn{color:var(--warn)}
+#modal h3{font-size:24px;margin:2px 0 8px}
+.dice{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 14px;min-height:56px}
+.die{width:54px;height:54px;border-radius:12px;background:linear-gradient(145deg,#f2f7f3,#b9cbc4);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px;box-shadow:0 4px 0 #6e8a83,0 8px 16px #0008}
+.die i{border-radius:50%;margin:2px;background:transparent}.die i.p{background:#13201e}
+.die.roll{animation:tb .75s cubic-bezier(.2,.8,.25,1) both}
+@keyframes tb{0%{transform:translate(-70px,-50px) rotate(-620deg) scale(.5);opacity:0}60%{transform:translate(4px,-6px) rotate(14deg) scale(1.05);opacity:1}80%{transform:translate(0,2px) rotate(-4deg)}}
+.die.hit{background:linear-gradient(145deg,#d4fff3,#7fe7cc);animation:lit .5s both}
+.die.hit i.p{background:#05352b}
+.die.roll.hit{animation:tb .75s cubic-bezier(.2,.8,.25,1) both,lit .5s both}
+@keyframes lit{from{box-shadow:0 4px 0 #3c8f7c,0 0 0 #9ff6e0}to{box-shadow:0 4px 0 #3c8f7c,0 0 22px #9ff6e0aa}}
+.res{font-family:"Dela Gothic One",sans-serif;font-size:34px;margin:0;animation:rs .4s both}
+.res.ok{color:var(--moss)}.res.ng{color:var(--warn)}
+@keyframes rs{from{opacity:0;transform:scale(1.5)}}
+.later{animation:rs .4s both}
+.sm{font-size:13px;color:var(--mute)}
+.btns{display:grid;gap:8px;margin-top:16px}
+.btns small{display:block;color:var(--mute)}
+.mart{margin:-6px 0 4px;border-radius:12px;overflow:hidden;background:#0a1b1e}
+.mart svg{display:block;width:100%;height:auto}
+#modal.enc{background:#000c;padding:0;align-items:flex-end}
+#modal.enc .card{max-width:none;border-radius:0;border:0;border-top:1px solid var(--warn);padding:0;background:#040b0d;max-height:100vh}
+.encart{position:relative;height:min(56vh,440px);overflow:hidden;background:#050d10}
+.encart svg{position:absolute;inset:0;width:100%;height:100%}
+.rise{animation:ri 2.4s cubic-bezier(.2,.7,.2,1) both}
+@keyframes ri{from{transform:translateY(70px) scale(.92);opacity:0}}
+.sac{animation:sc 1.1s ease-in-out infinite alternate}
+@keyframes sc{from{opacity:.35}to{opacity:1}}
+.encb{max-width:760px;margin:0 auto;padding:18px 18px 24px}
+.encb h3{font-size:clamp(26px,4vw,36px)!important}
+
+#curtain{position:fixed;inset:0;z-index:25;background:#030a0c;display:grid;place-items:center;text-align:center;animation:cu 2.4s ease both;pointer-events:all}
+#curtain[hidden]{display:none}
+#curtain b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(44px,9vw,84px);color:#eaf7f2;letter-spacing:.06em}
+#curtain span{color:var(--moss);font-weight:700}
+@keyframes cu{0%{opacity:0}18%,78%{opacity:1}100%{opacity:0}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="vig" aria-hidden="true"></div>
+<button id="snd" aria-label="音を切り替える" aria-pressed="true"></button>
+<div id="app">
+<section class="hero">
+<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="tsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030a0f"/><stop offset=".7" stop-color="#123139"/><stop offset="1" stop-color="#2a4f52"/></linearGradient>
+<radialGradient id="tmn"><stop offset="0" stop-color="#e9f6f1"/><stop offset=".35" stop-color="#bfe0d8" stop-opacity=".5"/><stop offset="1" stop-color="#bfe0d8" stop-opacity="0"/></radialGradient>
+<radialGradient id="tgl"><stop offset="0" stop-color="#c9fff0"/><stop offset="1" stop-color="#7ff0d0" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1000" height="620" fill="url(#tsk)"/>
+<circle cx="760" cy="130" r="160" fill="url(#tmn)" opacity=".5"/>
+<circle cx="760" cy="130" r="42" fill="#e4f1ec"/>
+<circle cx="748" cy="122" r="9" fill="#cfe2dc"/><circle cx="772" cy="142" r="5" fill="#cfe2dc"/>
+<path d="M0,330 L80,250 140,290 230,190 300,250 360,215 450,140 540,230 620,180 700,250 790,170 880,240 1000,200 L1000,620 0,620Z" fill="#1d3b3f" opacity=".75"/>
+<g class="drift"><ellipse cx="300" cy="320" rx="380" ry="40" fill="#cfe5de" opacity=".1"/><ellipse cx="800" cy="300" rx="320" ry="30" fill="#cfe5de" opacity=".09"/></g>
+<path d="M0,400 C120,330 200,360 300,320 C400,280 470,340 560,320 C660,298 720,350 820,330 C900,316 960,340 1000,330 L1000,620 0,620Z" fill="#14292d"/>
+<g class="walk"><g transform="translate(0,262) scale(.62)" fill="#0a1719" id="tneb"></g></g>
+<g class="drift b"><ellipse cx="500" cy="430" rx="560" ry="46" fill="#d6ebe4" opacity=".13"/></g>
+<path d="M0,470 C150,440 260,470 380,452 C520,430 640,470 760,450 C860,436 940,456 1000,448 L1000,620 0,620Z" fill="#0b1a1d"/>
+<g fill="#06100f">
+<path d="M40,500 L62,380 L84,500Z"/><path d="M90,510 L120,350 L150,510Z"/><path d="M150,500 L170,410 L190,500Z"/>
+<path d="M820,505 L850,360 L880,505Z"/><path d="M880,505 L905,400 L930,505Z"/><path d="M930,510 L960,340 L990,510Z"/>
+</g>
+<g fill="url(#tgl)" class="glow"><circle cx="70" cy="490" r="10"/><circle cx="122" cy="470" r="13"/><circle cx="178" cy="492" r="8"/><circle cx="850" cy="480" r="12"/><circle cx="912" cy="494" r="9"/><circle cx="420" cy="500" r="7"/><circle cx="610" cy="488" r="9"/></g>
+<g fill="#9ff6e0" class="glow"><circle cx="70" cy="490" r="2"/><circle cx="122" cy="470" r="2.6"/><circle cx="178" cy="492" r="1.8"/><circle cx="850" cy="480" r="2.2"/><circle cx="912" cy="494" r="1.8"/><circle cx="420" cy="500" r="1.6"/><circle cx="610" cy="488" r="2"/></g>
+<g class="drift"><ellipse cx="500" cy="520" rx="600" ry="50" fill="#d6ebe4" opacity=".1"/></g>
+</svg>
+<div class="t"><div>
+<h1>霧鳴の谷</h1>
+<p class="sub">探究者の生態調査録 — 一人で遊ぶブラウザTRPG</p>
+<p class="lede">霧の夜、谷の奥から低い鳴き声が響く。家畜を襲うのは本当に「霧鳴竜」なのか。3日間の調査で、未知の生き物の生態を確かめよう。</p>
+<div class="row"><button class="pri" data-cmd="new">新しく調査を始める</button><button data-cmd="cont" id="contBtn" hidden>続きから</button></div>
+</div></div>
+</section>
+</div>
+<div id="modal" hidden role="dialog" aria-modal="true"></div>
+<div id="curtain" hidden aria-live="polite"></div>
+
+<script>
+{
+const $=q=>document.querySelector(q);
+const app=$('#app'),M=$('#modal'),CU=$('#curtain'),VIG=$('#vig'),SND=$('#snd');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const KEY='kirinaki-v1';
+const TIMES=['朝','昼','夕','夜'];
+const STAT={obs:'観察',lore:'知識',body:'体術',stl:'隠密'};
+const WEATHER={sun:{n:'晴れ',m:{},x:''},fog:{n:'濃霧',m:{obs:-1,stl:1},x:'観察−1 / 隠密＋1'},rain:{n:'雨',m:{body:-1},x:'体術−1'}};
+const BGS=[
+{id:'tracker',n:'追跡士',d:'獣の痕跡を読むのが本業。',s:{obs:3,lore:1,body:2,stl:2}},
+{id:'nat',n:'博物学者',d:'学院出身。文献と標本に強い。',s:{obs:2,lore:3,body:1,stl:2}},
+{id:'guide',n:'山岳ガイド',d:'険しい地形と野営に慣れている。体力が高い。',s:{obs:2,lore:1,body:3,stl:2}},
+{id:'scout',n:'斥候',d:'気配を消して近づくのが得意。',s:{obs:2,lore:2,body:1,stl:3}}];
+const ITEMS=[
+{id:'bino',n:'双眼鏡',d:'観察の判定ダイス＋1',st:'obs'},
+{id:'notes',n:'古い野帳',d:'知識の判定ダイス＋1',st:'lore'},
+{id:'rope',n:'登攀具',d:'体術の判定ダイス＋1',st:'body'},
+{id:'deo',n:'消臭薬',d:'気配が上がるたびに1減らす'},
+{id:'ration',n:'追加の携帯食',d:'携帯食＋2で出発'},
+{id:'med',n:'応急薬',d:'一度だけ体力を4回復（時間を使わない）'}];
+const LOCS={
+camp:{n:'拠点キャンプ',dz:0,x:62,y:218,adj:['pasture','forest'],d:'谷の入口に張った天幕。焚き火の煙が細く上がる。ここなら気配を気にせず休める。'},
+pasture:{n:'村外れの牧場',dz:0,x:58,y:100,adj:['camp','forest'],d:'被害が出た牧場。柵は壊れ、羊たちは落ち着かない。'},
+forest:{n:'光苔の森',dz:1,x:165,y:162,adj:['camp','pasture','stream','ledge'],d:'青白く光る苔が幹を覆う森。足元は湿って柔らかい。'},
+stream:{n:'鳴き沢',dz:2,x:268,y:222,adj:['forest','den'],d:'岩の間を、鳴くような音を立てて水が流れる。獣たちの水場らしい。'},
+ledge:{n:'霧の岩棚',dz:2,x:200,y:62,adj:['forest','den'],climb:true,d:'谷を見下ろす岩棚。たどり着くには岩をよじ登る必要がある。'},
+den:{n:'霧溜まりの窪地',dz:3,x:306,y:118,adj:['stream','ledge'],d:'谷の奥、霧が澱む窪地。低い鳴き声が地面を震わせている。'}};
+const CATS=['形態','食性','行動','生息環境','周辺の生物'];
+const CLUES={
+c1:{c:'周辺の生物',t:'家畜の傷跡',x:'傷は小さな歯形が数十か所。大型の爪や、一撃で裂いた跡ではない。',k:1},
+c2:{c:'行動',t:'村人の証言',x:'被害はいつも霧の濃い夜。「霧鳴きの声がした直後に羊が騒ぎ出した」と牧場主は言う。'},
+c3:{c:'食性',t:'苔の食痕',x:'光苔が幅2mほどの帯状に剥ぎ取られている。平たい歯で削った跡だ。'},
+c4:{c:'形態',t:'巨大な足跡',x:'四足歩行。沈み込みから推定体重は3トン以上。歩幅は狭く、急いだ様子がない。'},
+c5:{c:'食性',t:'水辺の糞',x:'糞は光苔の繊維ばかりで、骨や獣毛はまったく含まれていない。',k:1},
+c6:{c:'周辺の生物',t:'小さな足跡の群れ',x:'イタチ型の足跡が十数頭分。群れで牧場の方角へ続いている。',k:1},
+c7:{c:'形態',t:'霧を集める鱗',x:'鱗の表面に細かな溝が走り、霧の水滴を集めて吸い込む構造をしている。'},
+c8:{c:'行動',t:'朝霧の中の巨体',x:'朝、窪地から霧が湧き上がり、その中を巨体がゆっくり歩いていく。霧の濃い時間に活動するようだ。'},
+c9:{c:'周辺の生物',t:'鳴き声と逃げる群れ',x:'ネブラスが低く長く鳴くと、周囲に潜んでいたハガネイタチの群れが一斉に逃げ散った。',k:1},
+c10:{c:'生息環境',t:'苔の寝床',x:'光苔を敷き詰めた寝床。霧が澱む窪地を棲み家にしている。'},
+c11:{c:'行動',t:'威嚇と退き際',x:'威嚇の咆哮を上げるが深追いはしない。縄張りから出た相手には興味を失う。'}};
+const TOTAL=Object.keys(CLUES).length;
+const ACTS=[
+{id:'a1',loc:'pasture',n:'家畜の傷を調べる',st:'obs',df:1,clue:'c1',ok:'傷口を一つずつ確かめた。',ng:'羊が暴れて近づけない。傷はよく見えなかった。'},
+{id:'a2',loc:'pasture',n:'村人に話を聞く',st:'lore',df:1,clue:'c2',ok:'牧場主がぽつりぽつりと話してくれた。',ng:'村人はよそ者を警戒して多くを語らない。'},
+{id:'a3',loc:'forest',n:'苔の削り跡を調べる',st:'obs',df:1,clue:'c3',ok:'苔の削り跡を丁寧に観察した。',ng:'苔の光にまぎれて、跡がよく見えない。'},
+{id:'a4',loc:'forest',n:'巨大な足跡を計測する',st:'lore',df:2,clue:'c4',ok:'足跡に巻尺を当て、沈み込みを測った。',ng:'計測の結果がどうにも食い違う。'},
+{id:'f1',loc:'forest',n:'木の実と茸を集める',st:'body',df:1,food:1,ok:'食べられる木の実と茸を集めた。携帯食＋1',ng:'食べられそうなものは見つからなかった。'},
+{id:'a5',loc:'stream',n:'水辺の糞を分析する',st:'lore',df:1,clue:'c5',ok:'糞をほぐし、中身を調べた。',ng:'何の糞なのか判断がつかない。'},
+{id:'a6',loc:'stream',n:'小さな足跡を追う',st:'obs',df:2,clue:'c6',when:[2,3],hint:'夕方以降に新しい痕跡が増える',ok:'まだ新しい足跡をたどった。',ng:'岩場で足跡を見失った。'},
+{id:'f2',loc:'stream',n:'沢で魚を獲る',st:'body',df:2,food:2,ok:'魚を獲って燻した。携帯食＋2',ng:'水しぶきを上げただけだった。'},
+{id:'a7',loc:'ledge',n:'岩の隙間の鱗を回収する',st:'lore',df:2,clue:'c7',ok:'抜け落ちた鱗を慎重に取り出した。',ng:'鱗を割ってしまった。'},
+{id:'a8',loc:'ledge',n:'窪地を遠望する',st:'obs',df:2,clue:'c8',when:[0,1],hint:'霧が動く朝か昼に',ok:'岩棚から窪地をじっと見下ろした。',ng:'霧が濃すぎて何も見えなかった。'},
+{id:'a9',loc:'den',n:'ネブラスを直接観察する',st:'stl',df:2,clue:'c9',when:[0,3],hint:'活動している朝か夜に',ok:'霧に紛れて、窪地の縁まで這い寄った。',ng:'小石を蹴ってしまった。窪地の奥で何かが身じろぎする。'},
+{id:'a10',loc:'den',n:'寝床の痕跡を調べる',st:'obs',df:1,clue:'c10',ok:'巨体が離れた隙に寝床へ近づいた。',ng:'寝床の手前で、身の危険を感じて引き返した。'}];
+
+/* ---------- icons ---------- */
+const IC={
+obs:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/>',
+lore:'<path d="M3 5h6a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H3zM21 5h-6a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+body:'<path d="M2 20l7-12 4 6 3-4 6 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+stl:'<path d="M5 19c0-9 6-14 15-14 0 9-5 14-14 14M5 19l9-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+food:'<path d="M5 10h14l-1.5 9a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7zM8 10c0-3 1.5-5 4-5s4 2 4 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+camp:'<path d="M3 20L12 5l9 15zM12 5v15M9 20l3-5 3 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+doc:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+med:'<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+step:'<path d="M12 3l7 9-7 9-7-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>'};
+const icon=(k,c='ic')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const SPK_ON='<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const SPK_OFF='<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+/* ---------- creature art ---------- */
+const NP={
+tail:'M96,128 C62,134 34,158 6,200 C18,204 40,196 60,184 C76,174 92,168 106,166Z',
+fl1:'M106,150 L104,206 Q104,213 112,213 L128,213 Q134,213 132,205 L136,150Z',
+fl2:'M234,150 L236,205 Q236,212 244,212 L258,212 Q264,212 262,204 L264,148Z',
+body:'M78,152 C74,112 112,84 172,80 C222,77 262,88 284,112 C298,128 300,156 286,170 C270,184 236,184 200,182 L128,182 C100,182 80,172 78,152Z',
+nl1:'M122,158 L119,211 Q119,220 129,220 L150,220 Q158,220 156,210 L160,160Z',
+nl2:'M250,156 L251,210 Q251,219 261,219 L280,219 Q288,219 285,209 L286,150Z',
+neck:'M262,104 C282,84 300,68 318,58 L338,76 C322,88 308,106 300,132 C292,142 276,138 268,128Z',
+head:'M314,52 C326,40 346,38 364,44 C378,49 390,56 392,64 C392,71 384,75 372,76 C356,77 338,75 326,72 C316,68 312,60 314,52Z'};
+const FR=(()=>{const cx=318,cy=66,R=64,n=9,tips=[];for(let i=0;i<n;i++){const a=(196+i*11.5)*Math.PI/180;tips.push([cx+Math.cos(a)*R*(i%2?.86:1),cy+Math.sin(a)*R*(i%2?.86:1)])}
+let d=`M${cx},${cy} L${tips[0][0].toFixed(1)},${tips[0][1].toFixed(1)}`;for(let i=1;i<n;i++){const [x0,y0]=tips[i-1],[x1,y1]=tips[i],mx=(x0+x1)/2,my=(y0+y1)/2;d+=` Q${(mx+(cx-mx)*.16).toFixed(1)},${(my+(cy-my)*.16).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`}
+return{d:d+'Z',ribs:tips.map(([x,y])=>`M${cx},${cy} L${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}})();
+const PLATES=Array.from({length:9},(_,i)=>{const x=112+i*19,y=Math.round(86+((x-176)/110)**2*34);return[x,y]});
+function nebSil(){return `<path d="${NP.tail}"/><path d="${FR.d}"/><path d="${NP.fl1}"/><path d="${NP.fl2}"/><path d="${NP.body}"/><path d="${NP.nl1}"/><path d="${NP.nl2}"/><path d="${NP.neck}"/><path d="${NP.head}"/>${PLATES.map(([x,y])=>`<path d="M${x-8},${y+6} Q${x},${y-12} ${x+8},${y+6}Z"/>`).join('')}`}
+function nebula(p,o={}){
+  const d=o.detail??1,call=o.call?1:.22;
+  return `<defs>
+<linearGradient id="${p}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93aaa5"/><stop offset=".5" stop-color="#556b67"/><stop offset="1" stop-color="#25332f"/></linearGradient>
+<linearGradient id="${p}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5f5b"/><stop offset="1" stop-color="#1a2522"/></linearGradient>
+<linearGradient id="${p}f" x1=".2" y1="1" x2=".6" y2="0"><stop offset="0" stop-color="#9fc4bb" stop-opacity=".9"/><stop offset="1" stop-color="#e7fff8" stop-opacity=".22"/></linearGradient>
+<radialGradient id="${p}g"><stop offset="0" stop-color="#e4fff8"/><stop offset=".35" stop-color="#8ff3d6" stop-opacity=".8"/><stop offset="1" stop-color="#8ff3d6" stop-opacity="0"/></radialGradient>
+<clipPath id="${p}c"><path d="${NP.body}"/></clipPath></defs>
+<ellipse cx="200" cy="221" rx="160" ry="8" fill="#000" opacity=".4"/>
+<g fill="${o.sil||'#0b1514'}">${nebSil()}</g>
+<g opacity="${d}">
+<path d="${NP.tail}" fill="url(#${p}b)"/>
+<path d="${NP.fl1}" fill="url(#${p}d)"/><path d="${NP.fl2}" fill="url(#${p}d)"/>
+<path d="${FR.d}" fill="url(#${p}f)"/><path d="${FR.ribs}" stroke="#d9f3ec" stroke-opacity=".55" stroke-width="1.6" fill="none"/>
+<path d="${NP.body}" fill="url(#${p}b)" stroke="#d4ece5" stroke-opacity=".3" stroke-width="1.4"/>
+<g clip-path="url(#${p}c)"><path d="M70,160 C120,190 250,190 300,150 L300,200 70,200Z" fill="#141e1b" opacity=".55"/>
+<g fill="none" stroke="#c9e3dc" stroke-opacity=".22" stroke-width="1.2"><path d="M96,124 Q170,100 272,118"/><path d="M90,140 Q172,118 284,138"/><path d="M92,156 Q170,138 286,156"/>${Array.from({length:12},(_,i)=>`<path d="M${104+i*15},${112+(i%3)*14} q6,-6 12,0"/>`).join('')}</g></g>
+${PLATES.map(([x,y])=>`<path d="M${x-8},${y+6} Q${x},${y-12} ${x+8},${y+6}Z" fill="#3c4f4b" stroke="#a9c7bf" stroke-opacity=".35"/><circle cx="${x}" cy="${y-1}" r="2.2" fill="#9ff6e0" class="glow" style="animation-delay:${-(x%7)*.4}s"/>`).join('')}
+<path d="${NP.nl1}" fill="url(#${p}b)"/><path d="${NP.nl2}" fill="url(#${p}b)"/>
+<path d="M119,214 h40 M251,213 h36" stroke="#0e1714" stroke-width="3"/>
+<path d="${NP.neck}" fill="url(#${p}b)"/>
+<ellipse cx="300" cy="106" rx="13" ry="18" fill="url(#${p}g)" opacity="${call}" class="${o.call?'sac':''}"/>
+<path d="${NP.head}" fill="url(#${p}b)" stroke="#d4ece5" stroke-opacity=".3"/>
+<path d="M330,71 C346,73 368,73 390,67" stroke="#1a2522" stroke-width="2" fill="none"/>
+<path d="M372,66 l4,4 l4,-4 l4,4" stroke="#e8f1ee" stroke-width="1.2" fill="none" opacity=".7"/>
+<circle cx="352" cy="53" r="7" fill="url(#${p}g)" opacity=".7"/><circle cx="352" cy="53" r="2.6" fill="#effffb"/>
+</g>`;
+}
+const NEB=(p,o={})=>`<svg viewBox="${o.vb||'0 0 400 230'}" aria-label="霧鳴竜ネブラスの姿" role="img">${nebula(p,o)}${o.extra||''}</svg>`;
+function itachi(p,x=0,y=0,s=1,fl=false){return `<g transform="translate(${x},${y}) scale(${fl?-s:s},${s})">
+<path d="M22,44 C8,40 0,28 6,16 C12,28 20,34 32,40Z" fill="url(#${p}i)"/>
+<path d="M20,46 C28,30 70,26 96,32 C106,24 120,22 130,30 C138,36 134,44 124,45 C116,46 108,47 100,49 C80,55 50,55 28,53Z" fill="url(#${p}i)"/>
+<path d="M40,52 l-4,10 M54,53 l-2,10 M88,50 l2,10 M100,48 l4,10" stroke="#3b4a50" stroke-width="4" stroke-linecap="round"/>
+<path d="M112,28 l3,-8 l5,7Z" fill="#7d8f96"/><circle cx="124" cy="33" r="1.8" fill="#ffd9a0"/>
+<path d="M128,43 l2,3 l2,-3" stroke="#fff" stroke-width="1" fill="none"/>
+<path d="M30,40 Q70,30 110,34" stroke="#dfe9ee" stroke-opacity=".4" stroke-width="1.2" fill="none"/></g>`}
+const itaDefs=p=>`<linearGradient id="${p}i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c8cf"/><stop offset="1" stop-color="#4c5b62"/></linearGradient>`;
+
+/* ---------- scenes ---------- */
+const SKY=[['#46676c','#b7cfc6','#f1e6c8'],['#3c6670','#9cc2bb','#e9f2ec'],['#2b2f48','#c98a6c','#ffb07a'],['#04090f','#123039','#e6f2ee']];
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+function rnd(seed){let x=seed;return()=>{x=(x*9301+49297)%233280;return x/233280}}
+function sheep(x,y,s=1){return `<g transform="translate(${x},${y}) scale(${s})"><ellipse cx="0" cy="0" rx="16" ry="11" fill="#c9d4cf"/><circle cx="-8" cy="-5" r="7" fill="#d7e0dc"/><circle cx="4" cy="-7" r="8" fill="#d7e0dc"/><ellipse cx="17" cy="-4" rx="5" ry="6" fill="#26302d"/><path d="M-8,9 v8 M6,9 v8" stroke="#26302d" stroke-width="3"/></g>`}
+function scene(k,slot,wx,alert){
+  const [t0,t1,lt]=SKY[slot],far=mix(t1,'#0d1c1f',.45),mid=mix(t1,'#0b1719',.7),near='#081214',p='s'+k;
+  let fg='';const R=rnd(k.length*97+3);
+  if(k==='camp'){
+    fg=`<path d="M0,250 C200,236 600,240 800,252 L800,300 0,300Z" fill="${near}"/>
+<path d="M250,262 L355,132 L460,262Z" fill="#1e302c"/><path d="M355,132 L460,262 L404,262Z" fill="#14211f"/>
+<path d="M330,262 L355,200 L380,262Z" fill="#ffcf7a" opacity="${slot>1?.75:.35}"/><path d="M355,132 v130" stroke="#0b1513" stroke-width="2"/>
+<circle cx="560" cy="248" r="90" fill="url(#${p}l)" opacity="${slot>1?.9:.4}"/>
+<path d="M530,258 l60,-10 M534,248 l56,12" stroke="#3a2a1d" stroke-width="7" stroke-linecap="round"/>
+<g class="flick"><path d="M560,250 C540,236 552,214 560,196 C566,214 582,230 560,250Z" fill="#ffb24d"/><path d="M560,250 C552,240 556,228 560,218 C566,230 570,240 560,250Z" fill="#fff0b8"/></g>
+<g class="drift" fill="#cfdcd6" opacity=".12"><ellipse cx="575" cy="150" rx="20" ry="40"/><ellipse cx="590" cy="80" rx="26" ry="36"/></g>
+<rect x="150" y="236" width="44" height="28" rx="3" fill="#1a2422"/><rect x="190" y="244" width="30" height="20" rx="3" fill="#232f2c"/>`;
+  }else if(k==='pasture'){
+    fg=`<path d="M0,226 C200,214 600,220 800,230 L800,300 0,300Z" fill="${mix(mid,near,.5)}"/>
+<path d="M600,226 L600,160 L660,128 L720,160 L720,226Z" fill="#14201e"/><rect x="648" y="190" width="24" height="36" fill="#ffcf7a" opacity="${slot>1?.55:.15}"/>
+${Array.from({length:17},(_,i)=>{const x=i*50+10,br=i===7||i===8;return `<rect x="${x}" y="${br?246:238}" width="7" height="${br?28:40}" fill="#2a2420" transform="rotate(${br?(i===7?-18:24):0} ${x} 270)"/>`}).join('')}
+<path d="M0,248 L340,248 M420,250 L800,248 M0,262 L340,262 M430,264 L800,262" stroke="#3a3029" stroke-width="5"/>
+<path d="M352,252 L392,270" stroke="#3a3029" stroke-width="5"/>
+${sheep(160,232,.9)}${sheep(214,240,1)}${sheep(110,244,.8)}${sheep(510,236,.85)}
+<g fill="#5a3b34" opacity=".55"><ellipse cx="380" cy="286" rx="40" ry="5"/></g>`;
+  }else if(k==='forest'){
+    const tr=Array.from({length:11},(_,i)=>{const x=i*78+R()*30-10,w=16+R()*22,h=300;return `<path d="M${x},${h} C${x+4},180 ${x+2},80 ${x+w*.3},-10 L${x+w*.7},-10 C${x+w-2},80 ${x+w-4},180 ${x+w},${h}Z" fill="${i%2?'#0d1a1a':'#112222'}"/>${Array.from({length:4},()=>`<ellipse cx="${x+w*R()}" cy="${120+R()*150}" rx="${3+R()*7}" ry="${6+R()*14}" fill="#9ff6e0" opacity="${.35+R()*.5}" class="glow" style="animation-delay:${-R()*3}s"/>`).join('')}`}).join('');
+    fg=`${tr}<path d="M0,262 C200,250 600,256 800,264 L800,300 0,300Z" fill="${near}"/>
+${Array.from({length:30},()=>`<circle cx="${R()*800}" cy="${250+R()*45}" r="${1+R()*2.4}" fill="#9ff6e0" class="glow" style="animation-delay:${-R()*3}s"/>`).join('')}
+<path d="M300,296 C320,270 340,266 360,262 M320,296 C330,276 352,268 380,268" stroke="#163231" stroke-width="3" fill="none"/>
+<g fill="#06100f" opacity=".85"><ellipse cx="470" cy="276" rx="14" ry="6"/><ellipse cx="520" cy="284" rx="14" ry="6"/></g>`;
+  }else if(k==='stream'){
+    fg=`<path d="M0,214 C200,200 600,206 800,216 L800,300 0,300Z" fill="${mix(mid,near,.6)}"/>
+<path d="M0,250 C160,230 300,272 460,252 C600,236 700,262 800,248 L800,280 C700,292 600,268 460,284 C300,300 160,262 0,282Z" fill="url(#${p}w)"/>
+<g stroke="#d8fff4" stroke-opacity=".5" stroke-width="1.5" fill="none" stroke-dasharray="14 26" class="flow"><path d="M0,262 C160,244 300,284 460,266 C600,250 700,274 800,262"/><path d="M40,274 C200,258 320,292 480,276"/></g>
+<path d="M90,260 C90,230 150,222 170,250 C176,262 160,272 120,272Z" fill="#17211f"/><path d="M560,250 C560,214 650,208 670,246 C672,262 640,270 600,268Z" fill="#141c1a"/>
+<path d="M300,286 C300,268 340,262 352,282Z" fill="#1c2725"/>
+${Array.from({length:10},()=>`<circle cx="${R()*800}" cy="${206+R()*20}" r="${1+R()*2}" fill="#9ff6e0" class="glow" style="animation-delay:${-R()*3}s"/>`).join('')}`;
+  }else if(k==='ledge'){
+    fg=`<g class="drift"><ellipse cx="520" cy="230" rx="360" ry="34" fill="#d9ece6" opacity=".35"/></g>
+<ellipse cx="560" cy="238" rx="80" ry="14" fill="#0b1416" opacity=".6"/>
+<path d="M0,120 C40,118 70,140 110,150 C160,162 190,200 220,300 L0,300Z" fill="#0e1a1b"/><path d="M110,150 C160,162 190,200 220,300 L180,300 C160,220 130,180 100,168Z" fill="#1a2a2a"/>
+<path d="M800,170 C760,176 720,206 700,236 C680,264 670,284 664,300 L800,300Z" fill="#0c1617"/>
+<path d="M60,140 C70,200 64,260 70,300" stroke="#a88f68" stroke-width="2" fill="none" opacity=".7"/>
+<g fill="#9ff6e0" class="glow"><circle cx="40" cy="132" r="2"/><circle cx="160" cy="180" r="1.6"/><circle cx="740" cy="200" r="2"/></g>`;
+  }else{
+    const vis=(slot===0||slot===3)?.55:.22;
+    fg=`<path d="M0,190 C140,180 220,250 400,252 C580,254 660,182 800,190 L800,300 0,300Z" fill="#0a1416"/>
+<ellipse cx="400" cy="262" rx="300" ry="34" fill="#071012"/>
+<ellipse cx="400" cy="268" rx="180" ry="16" fill="url(#${p}m)" opacity=".7" class="glow"/>
+<g transform="translate(250,108) scale(.78)" opacity="${Math.min(.9,vis+alert*.04)}">${nebula(p+'n',{detail:.55,call:alert>=7})}</g>
+<g class="drift" fill="#dfefe9"><ellipse cx="300" cy="240" rx="320" ry="28" opacity=".3"/><ellipse cx="560" cy="210" rx="260" ry="26" opacity=".22"/></g>
+<g class="drift b" fill="#dfefe9"><ellipse cx="420" cy="276" rx="420" ry="24" opacity=".26"/></g>`;
+  }
+  const lum=slot===3?`<circle cx="650" cy="56" r="20" fill="${lt}"/><circle cx="650" cy="56" r="60" fill="${lt}" opacity=".08"/>`:slot===2?`<circle cx="160" cy="150" r="34" fill="${lt}" opacity=".85"/>`:`<circle cx="${slot?420:170}" cy="${slot?40:110}" r="26" fill="${lt}" opacity=".55"/>`;
+  return `<svg class="scene" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+<linearGradient id="${p}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t0}"/><stop offset="1" stop-color="${t1}"/></linearGradient>
+<linearGradient id="${p}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fa8a8"/><stop offset="1" stop-color="#163c42"/></linearGradient>
+<radialGradient id="${p}l"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".7"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+<radialGradient id="${p}m"><stop offset="0" stop-color="#c9fff0"/><stop offset="1" stop-color="#7ff0d0" stop-opacity="0"/></radialGradient></defs>
+<rect width="800" height="300" fill="url(#${p}s)"/>${lum}
+<path d="M0,170 L90,110 170,150 260,84 360,140 450,96 560,150 650,100 800,150 L800,300 0,300Z" fill="${far}" opacity=".85"/>
+<path d="M0,210 C120,170 220,196 320,176 C420,156 520,196 620,180 C700,168 760,186 800,180 L800,300 0,300Z" fill="${mid}"/>
+<g class="drift b"><ellipse cx="400" cy="196" rx="460" ry="22" fill="#dfefe9" opacity="${wx==='fog'?.3:.12}"/></g>
+${fg}
+${wx==='fog'?'<rect width="800" height="300" fill="#cfe1db" opacity=".22"/>':''}
+${wx==='rain'?`<g stroke="#bcd8d6" stroke-opacity=".35" stroke-width="1.2">${Array.from({length:44},()=>{const x=R()*840,y=R()*300;return `<path d="M${x},${y} l-8,22"/>`}).join('')}</g>`:''}
+${slot===3?'<rect width="800" height="300" fill="#020a14" opacity=".25"/>':''}</svg>`;
+}
+
+/* ---------- map ---------- */
+const DZC=['#97b3ad','#9ff6e0','#ffc36b','#ff7a5c'];
+const MAPBASE=(()=>{const R=rnd(42);
+  const trees=Array.from({length:46},()=>{const a=R()*Math.PI*2,r=Math.sqrt(R())*58,x=165+Math.cos(a)*r*1.25,y=158+Math.sin(a)*r*.8;return[x,y,5+R()*5]}).sort((a,b)=>a[1]-b[1]);
+  const glows=trees.filter(()=>R()<.5);
+  return `<defs><radialGradient id="mden"><stop offset="0" stop-color="#020607"/><stop offset=".7" stop-color="#0b1a1c"/><stop offset="1" stop-color="#0b1a1c" stop-opacity="0"/></radialGradient>
+<radialGradient id="mlamp"><stop offset="0" stop-color="#ffd58a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient>
+<radialGradient id="mgl"><stop offset="0" stop-color="#9ff6e0" stop-opacity=".6"/><stop offset="1" stop-color="#9ff6e0" stop-opacity="0"/></radialGradient>
+<linearGradient id="mbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16302f"/><stop offset="1" stop-color="#0a191b"/></linearGradient></defs>
+<rect width="360" height="270" fill="url(#mbg)"/>
+<g fill="none" stroke="#21403f" stroke-width="1">${[0,1,2,3].map(i=>`<path d="M${180+i*10},${-5} C${210+i*14},${60+i*8} ${260+i*10},${30+i*10} ${370},${50+i*16}"/><path d="M-5,${20+i*12} C${50},${30+i*10} ${120-i*8},${10+i*6} ${150-i*6},${-5}"/>`).join('')}</g>
+<path d="M150,-5 C175,20 172,50 186,70 C200,88 230,86 246,60 C258,40 262,20 270,-5Z" fill="#2a3b3a"/>
+<path d="M165,30 l10,6 M178,46 l12,4 M232,52 l10,-6 M244,34 l9,-8 M186,64 l8,8" stroke="#526865" stroke-width="1.4"/>
+<ellipse cx="306" cy="118" rx="58" ry="40" fill="url(#mden)"/>
+<ellipse cx="306" cy="124" rx="22" ry="8" fill="url(#mgl)" class="glow"/>
+<path d="M372,250 C330,236 296,224 268,222 C238,220 222,246 182,262 C150,274 120,274 92,280" fill="none" stroke="#173b42" stroke-width="10" stroke-linecap="round"/>
+<path d="M372,250 C330,236 296,224 268,222 C238,220 222,246 182,262 C150,274 120,274 92,280" fill="none" stroke="#5fa8a8" stroke-width="2" stroke-dasharray="6 10" class="flow" opacity=".7"/>
+<path d="M330,150 C320,180 300,200 290,224" fill="none" stroke="#173b42" stroke-width="4" stroke-linecap="round"/>
+${trees.map(([x,y,r])=>`<circle cx="${x.toFixed(1)}" cy="${(y+2).toFixed(1)}" r="${r.toFixed(1)}" fill="#061110"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#163a35"/><circle cx="${(x-r*.3).toFixed(1)}" cy="${(y-r*.3).toFixed(1)}" r="${(r*.45).toFixed(1)}" fill="#22504a"/>`).join('')}
+${glows.map(([x,y],i)=>`<circle cx="${(x+3).toFixed(1)}" cy="${(y+2).toFixed(1)}" r="1.4" fill="#9ff6e0" class="glow" style="animation-delay:${-i*.37}s"/>`).join('')}
+<rect x="24" y="80" width="70" height="44" rx="6" fill="#1d3330" stroke="#5a4b3f" stroke-width="1.6" stroke-dasharray="5 3"/>
+${[[38,92],[50,112],[74,94],[80,114],[64,104]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3.4" ry="2.4" fill="#d7e0dc"/>`).join('')}
+<path d="M40,236 l14,-22 l14,22Z" fill="#2c3d38"/><circle cx="78" cy="232" r="14" fill="url(#mlamp)" class="glow"/><circle cx="78" cy="233" r="2.4" fill="#ffb24d"/>`;
+})();
+function trail(a,b){const A=LOCS[a],B=LOCS[b],mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,l=Math.hypot(dx,dy),o=l*.12;return `M${A.x},${A.y} Q${(mx-dy/l*o).toFixed(1)},${(my+dx/l*o).toFixed(1)} ${B.x},${B.y}`}
+function map(){
+  const L=LOCS[s.loc],seen=new Set();let e='';
+  Object.entries(LOCS).forEach(([k,v])=>v.adj.forEach(a=>{const id=[k,a].sort().join();if(seen.has(id))return;seen.add(id);const act=(k===s.loc||a===s.loc);e+=`<path d="${trail(k,a)}" fill="none" stroke="${act?'#ffe3b0':'#cfe3da'}" stroke-opacity="${act?.75:.3}" stroke-width="${act?2:1.5}" stroke-dasharray="2 5" stroke-linecap="round"/>`}));
+  const tint=['#d9ead9',null,'#d08a5f','#020a18'][s.slot],ta=[.08,0,.14,.38][s.slot];
+  const nodes=Object.entries(LOCS).map(([k,v])=>{const cur=k===s.loc,go=L.adj.includes(k);
+    return `<g class="n ${go?'go':''}" ${go?`data-move="${k}" role="button" tabindex="0" aria-label="${v.n}へ移動"`:''}>
+<circle cx="${v.x}" cy="${v.y}" r="22" fill="transparent"/>
+${go?`<circle class="ring" cx="${v.x}" cy="${v.y}" r="13" fill="none" stroke="${DZC[v.dz]}" stroke-width="2"/>`:''}
+<circle class="base" cx="${v.x}" cy="${v.y}" r="${cur?12:10}" fill="#071315" stroke="${DZC[v.dz]}" stroke-width="2.2"/>
+<circle cx="${v.x}" cy="${v.y}" r="3.4" fill="${DZC[v.dz]}"/>
+<text x="${v.x}" y="${v.y+(v.y>200?-20:27)}" text-anchor="middle">${v.n}</text></g>`}).join('');
+  const fog=s.weather==='fog'?'<rect width="360" height="270" fill="#cfe1db" opacity=".12"/>':'';
+  const denMist=`<g class="drift"><ellipse cx="300" cy="112" rx="70" ry="16" fill="#dfefe9" opacity="${.12+(s.weather==='fog'?.12:0)}"/><ellipse cx="200" cy="64" rx="60" ry="12" fill="#dfefe9" opacity=".08"/></g><g class="drift b"><ellipse cx="190" cy="170" rx="120" ry="14" fill="#dfefe9" opacity=".07"/></g>`;
+  const alertRing=s.alert>=6?`<circle cx="306" cy="118" r="${30+s.alert*2}" fill="none" stroke="#ff7a5c" stroke-opacity="${(s.alert-5)*.08}" stroke-width="2" class="glow"/>`:'';
+  return `<svg class="map" id="map" viewBox="0 0 360 270" aria-label="谷の地図。光っている輪の地点へ移動できる">${MAPBASE}${e}${denMist}${alertRing}${tint?`<rect width="360" height="270" fill="${tint}" opacity="${ta}" pointer-events="none"/>`:''}${fog}${nodes}
+<g id="pc" transform="translate(${L.x},${L.y})" pointer-events="none"><circle r="20" fill="url(#mlamp)" class="glow"/><path d="M0,-21 l6,9 l-6,4 l-6,-4Z" fill="#ffd58a" stroke="#3a2a10" stroke-width="1"/></g></svg>`;
+}
+
+/* ---------- audio ---------- */
+const A={ctx:null,on:true,amb:{}};
+try{A.on=localStorage.getItem('kirinaki-sound')!=='off'}catch(e){}
+function audioInit(){
+  if(A.ctx){if(A.ctx.state==='suspended')A.ctx.resume().catch(()=>{});return}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  try{A.ctx=new C()}catch(e){return}
+  const c=A.ctx;
+  A.master=c.createGain();A.master.gain.value=A.on?.85:0;
+  const comp=c.createDynamicsCompressor();A.master.connect(comp);comp.connect(c.destination);
+  A.rev=c.createConvolver();A.rev.buffer=impulse(3.2);const rg=c.createGain();rg.gain.value=.5;A.rev.connect(rg);rg.connect(A.master);
+  A.white=nbuf(0);A.brown=nbuf(1);
+  const loop=(buf,ft,f,q)=>{const src=c.createBufferSource();src.buffer=buf;src.loop=true;const fl=c.createBiquadFilter();fl.type=ft;fl.frequency.value=f;fl.Q.value=q||.7;const g=c.createGain();g.gain.value=0;src.connect(fl);fl.connect(g);g.connect(A.master);src.start();return{g,fl}};
+  A.amb.wind=loop(A.brown,'lowpass',420);
+  const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=.07;lg.gain.value=180;lfo.connect(lg);lg.connect(A.amb.wind.fl.frequency);lfo.start();
+  A.amb.water=loop(A.white,'bandpass',1100,.6);
+  A.amb.rain=loop(A.white,'highpass',3200);
+  A.amb.fire=loop(A.brown,'bandpass',700,2);
+  const dg=c.createGain();dg.gain.value=0;const df=c.createBiquadFilter();df.type='lowpass';df.frequency.value=320;df.connect(dg);dg.connect(A.master);
+  [55,82.4,110.3].forEach((f,i)=>{const o=c.createOscillator();o.type=i===2?'sine':'triangle';o.frequency.value=f;o.detune.value=i*4-4;o.connect(df);o.start()});
+  A.amb.drone={g:dg};
+  ambient();
+  setInterval(tickAmb,900);
+}
+function nbuf(brown){const c=A.ctx,b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;if(brown){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}return b}
+function impulse(t){const c=A.ctx,n=Math.floor(c.sampleRate*t),b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}return b}
+function out(n,wet){n.connect(A.master);if(wet){const g=A.ctx.createGain();g.gain.value=wet;n.connect(g);g.connect(A.rev)}}
+function env(g,t,a,v,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+function tone(f,type,dur,vol,when=0,wet=.3,f2,att=.008){const c=A.ctx;if(!c||!A.on)return;const t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(g,t,att,vol,dur);o.connect(g);out(g,wet);o.start(t);o.stop(t+att+dur+.05);return o}
+function nz(dur,vol,ft,f,when=0,wet=.2,q=1,f2){const c=A.ctx;if(!c||!A.on)return;const t=c.currentTime+when,src=c.createBufferSource();src.buffer=A.white;const fl=c.createBiquadFilter();fl.type=ft;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);fl.Q.value=q;const g=c.createGain();env(g,t,.005,vol,dur);src.connect(fl);fl.connect(g);out(g,wet);src.start(t,Math.random()*2);src.stop(t+dur+.1)}
+const SFX={
+tap:()=>tone(1320,'sine',.05,.035,0,.05),
+dice:i=>{nz(.04,.3,'bandpass',2600+Math.random()*1800,i,.08,4);tone(900+Math.random()*700,'triangle',.05,.05,i,.05)},
+ok:()=>[523.3,659.3,784,1046.5].forEach((f,i)=>tone(f,'sine',.9,.07,i*.07,.6)),
+ng:()=>{tone(130,'sine',.6,.22,0,.3,70);tone(196,'triangle',.5,.05,.02,.3,98)},
+bell:()=>{[1,2.76,5.4,8.9].forEach((m,i)=>tone(784*m,'sine',2.4/(i+1),.08/(i+1),0,.7));tone(1174.7,'sine',1.8,.05,.18,.7)},
+step:()=>{for(let i=0;i<5;i++)nz(.07,.16,'lowpass',380+Math.random()*260,i*.14,.05)},
+rumble:()=>{nz(1.8,.5,'lowpass',120,0,.5,1,50);tone(44,'sine',1.8,.3,0,.3,32,.3)},
+call:(v=.14)=>{const c=A.ctx;if(!c||!A.on)return;const t=c.currentTime;
+  [[98,'sine',1],[147,'sawtooth',.18],[196,'sine',.3]].forEach(([f,ty,m])=>{const o=c.createOscillator(),g=c.createGain(),bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=1.2;o.type=ty;o.frequency.setValueAtTime(f*.94,t);o.frequency.linearRampToValueAtTime(f,t+.8);o.frequency.linearRampToValueAtTime(f*.88,t+3.2);const vb=c.createOscillator(),vg=c.createGain();vb.frequency.value=5.2;vg.gain.value=f*.012;vb.connect(vg);vg.connect(o.frequency);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*m,t+.9);g.gain.setValueAtTime(v*m,t+2.2);g.gain.exponentialRampToValueAtTime(.0001,t+3.6);o.connect(ty==='sawtooth'?bp:g);if(ty==='sawtooth')bp.connect(g);out(g,1.2);o.start(t);vb.start(t);o.stop(t+3.8);vb.stop(t+3.8)})},
+roar:()=>{const c=A.ctx;if(!c||!A.on)return;const t=c.currentTime+.15;
+  const o=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.linearRampToValueAtTime(96,t+.5);o.frequency.exponentialRampToValueAtTime(38,t+2.4);lp.type='lowpass';lp.frequency.setValueAtTime(400,t);lp.frequency.linearRampToValueAtTime(1600,t+.5);lp.frequency.exponentialRampToValueAtTime(200,t+2.4);lp.Q.value=4;env(g,t,.12,.45,2.3);o.connect(lp);lp.connect(g);out(g,.8);o.start(t);o.stop(t+2.6);
+  nz(2.2,.35,'bandpass',900,.15,.8,1.5,250);tone(36,'sine',2.4,.45,.15,.2,28,.2)},
+stamp:()=>{tone(80,'sine',.5,.5,0,.3,40);nz(.18,.35,'lowpass',1400)},
+page:()=>{nz(.22,.07,'highpass',2800,0,.1);nz(.16,.05,'highpass',4200,.12,.1)},
+day:()=>[261.6,392,523.3,659.3].forEach((f,i)=>tone(f,'sine',2.6,.045,i*.18,.9,null,.6)),
+heart:()=>{tone(58,'sine',.18,.28,0,.1,40);tone(52,'sine',.2,.2,.22,.1,38)}};
+function setG(n,v){if(n&&A.ctx)n.g.gain.setTargetAtTime(v,A.ctx.currentTime,.8)}
+function ambient(){
+  if(!A.ctx)return;
+  const play=s&&s.phase==='play',L=play?LOCS[s.loc]:null,night=play&&s.slot>=2;
+  setG(A.amb.wind,play?(s.weather==='fog'?.16:.1):.12);
+  setG(A.amb.water,play?({stream:.12,forest:.025,den:.02}[s.loc]||0):.0);
+  setG(A.amb.rain,play&&s.weather==='rain'?.05:0);
+  setG(A.amb.fire,play&&s.loc==='camp'?.05:0);
+  setG(A.amb.drone,play?.025+(L.dz*.01)+(s.alert>=6?.02:0):.03);
+  A.night=!play||night;
+}
+let ambT=0,heartT=0;
+function tickAmb(){
+  if(!A.ctx||!A.on)return;
+  ambT++;
+  const play=s&&s.phase==='play';
+  if(A.night&&Math.random()<.35){const n=2+Math.floor(Math.random()*3),f=3800+Math.random()*1600,w=Math.random();for(let i=0;i<n;i++)tone(f,'sine',.03,.012,w+i*.06,.2)}
+  if(!play&&!s&&Math.random()<.03)SFX.call(.05);
+  if(play&&(s.slot===0||s.slot===3||s.weather==='fog')&&Math.random()<.025)SFX.call(.03+LOCS[s.loc].dz*.02);
+  if(play&&s.alert>=6&&M.hidden){heartT++;if(heartT>=Math.max(1,11-s.alert)){heartT=0;SFX.heart()}}
+}
+function sndBtn(){SND.innerHTML=A.on?SPK_ON:SPK_OFF;SND.setAttribute('aria-pressed',A.on);SND.title=A.on?'音を消す':'音を鳴らす'}
+SND.onclick=()=>{A.on=!A.on;try{localStorage.setItem('kirinaki-sound',A.on?'on':'off')}catch(e){}audioInit();if(A.master)A.master.gain.setTargetAtTime(A.on?.85:0,A.ctx.currentTime,.1);sndBtn()};
+sndBtn();
+
+/* ---------- fog/spore canvas ---------- */
+const cv=$('#fx'),cx=cv.getContext('2d');
+const FX={mist:10,spore:26,rain:0,col:'#9ff6e0',ma:.05};
+let parts=[],W=0,H=0,DPR=1;
+const sprite=(c,a)=>{const o=document.createElement('canvas');o.width=o.height=128;const g=o.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return o};
+const MS=sprite('rgba(222,240,234,1)'),SS=sprite('rgba(170,255,232,1)');
+function resize(){DPR=Math.min(1.5,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
+function spawn(){parts=[];for(let i=0;i<FX.mist;i++)parts.push({t:'m',x:Math.random()*W,y:H*(.25+Math.random()*.8),r:180+Math.random()*260,vx:(Math.random()*.3+.08)*(Math.random()<.5?-1:1),a:.4+Math.random()*.6});
+  for(let i=0;i<FX.spore;i++)parts.push({t:'s',x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.2,vy:-(.1+Math.random()*.35),vx:0,ph:Math.random()*6.28});
+  for(let i=0;i<FX.rain;i++)parts.push({t:'r',x:Math.random()*W,y:Math.random()*H,v:9+Math.random()*6})}
+let last=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(ts-last<33)return;last=ts;
+  cx.clearRect(0,0,W,H);
+  for(const p of parts){
+    if(p.t==='m'){p.x+=p.vx;if(p.x<-p.r)p.x=W+p.r;if(p.x>W+p.r)p.x=-p.r;cx.globalAlpha=FX.ma*p.a;cx.drawImage(MS,p.x-p.r,p.y-p.r*.45,p.r*2,p.r*.9)}
+    else if(p.t==='s'){p.ph+=.03;p.y+=p.vy;p.x+=Math.sin(p.ph)*.3;if(p.y<-10){p.y=H+10;p.x=Math.random()*W}cx.globalAlpha=.35+Math.sin(p.ph*1.7)*.3;const r=p.r*5;cx.drawImage(SS,p.x-r,p.y-r,r*2,r*2);cx.globalAlpha=.9;cx.fillStyle='#d9fff4';cx.fillRect(p.x-p.r*.4,p.y-p.r*.4,p.r*.8,p.r*.8)}
+    else{p.y+=p.v;p.x-=p.v*.25;if(p.y>H){p.y=-20;p.x=Math.random()*(W+200)}cx.globalAlpha=.25;cx.strokeStyle='#cfe3e0';cx.lineWidth=1;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+4,p.y-16);cx.stroke()}
+  }
+  cx.globalAlpha=1;
+}
+function setFX(){
+  const play=s&&s.phase==='play'&&s.tab==='explore';
+  const n={mist:play?(s.weather==='fog'?14:9):(s&&s.phase!=='play'?4:10),spore:play?(s.slot>=2?34:14):(s?10:30),rain:play&&s.weather==='rain'?70:0,ma:play?(s.weather==='fog'?.11:.06):.05};
+  if(n.mist!==FX.mist||n.spore!==FX.spore||n.rain!==FX.rain){Object.assign(FX,n);spawn()}else FX.ma=n.ma;
+  if(RM){cx.clearRect(0,0,W,H)}
+}
+resize();spawn();addEventListener('resize',()=>{resize();spawn()});
+if(!RM)requestAnimationFrame(frame);
+
+/* ---------- game state ---------- */
+let s=null,draft={name:'',bg:'tracker',items:[]},busy=false,view='',bellNext=false,prev={};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const d6=()=>1+Math.floor(Math.random()*6);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
+const has=i=>s.items.includes(i);
+const log=(x,k='')=>{s.log.unshift({d:s.day,t:TIMES[Math.min(s.slot,3)],x,k});if(s.log.length>80)s.log.pop()};
+const newWx=()=>{const r=d6();return r<=3?'sun':r<=5?'fog':'rain'};
+const pool=st=>{let n=s.st[st]+(WEATHER[s.weather].m[st]||0);ITEMS.forEach(i=>{if(i.st===st&&has(i.id))n++});return Math.max(1,n)};
+const gainAlert=n=>{if(has('deo'))n--;if(n>0){s.alert=Math.min(10,s.alert+n);SFX.rumble()}};
+const gain=c=>{if(!s.clues.includes(c)){s.clues.push(c);s.fresh=c;bellNext=true;log('【図鑑に記録】'+CLUES[c].t,'clue')}};
+
+function modal(h,b,cls=''){M.className=cls;M.innerHTML='<div class="card">'+h+'</div>';M.hidden=false;(b||[]).forEach(([id,f])=>{const e=document.getElementById(id);if(e)e.onclick=f});const f=M.querySelector('button');if(f)setTimeout(()=>f.focus({preventScroll:true}),RM?0:450)}
+function closeModal(){M.hidden=true;M.innerHTML='';M.className=''}
+function curtain(big,sub,cb,snd='day'){
+  CU.innerHTML=`<div><b>${esc(big)}</b><span>${esc(sub)}</span></div>`;CU.hidden=false;CU.style.animation='none';void CU.offsetWidth;CU.style.animation='';
+  if(SFX[snd])SFX[snd]();
+  setTimeout(()=>{if(cb)cb()},RM?200:1100);
+  setTimeout(()=>{CU.hidden=true},RM?300:2400);
+}
+
+const PIP={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const die=(v,roll,i)=>`<span class="die ${v>=5?'hit':''} ${roll?'roll':''}" style="animation-delay:${roll?i*90:0}ms${v>=5?`,${roll?i*90+700:0}ms`:''}" role="img" aria-label="${v}">${Array.from({length:9},(_,k)=>`<i class="${PIP[v].includes(k)?'p':''}"></i>`).join('')}</span>`;
+function check(title,st,df,cb,art){
+  const n=pool(st);let dice=Array.from({length:n},d6),rr=false,rolled=dice.map(()=>true);
+  const draw=()=>{
+    const ok=dice.filter(v=>v>=5).length,pass=ok>=df,canR=!pass&&!rr&&s.focus>0,nr=rolled.filter(Boolean).length,dl=RM?0:nr*90+750;
+    modal(`${art?`<div class="mart">${art}</div>`:''}<p class="mk">${icon(st)} ${STAT[st]}判定 · 成功${df}個で達成</p><h3>${esc(title)}</h3>
+<div class="dice">${dice.map((v,i)=>die(v,rolled[i],rolled.slice(0,i).filter(Boolean).length)).join('')}</div>
+<div class="later" style="animation-delay:${dl}ms"><p class="res ${pass?'ok':'ng'}">${pass?'成功':'失敗'}</p><p class="sm">ダイス${n}個 · 5と6が成功（${ok}/${df}）</p>
+<div class="btns">${canR?`<button id="mR">気力1を使って失敗ダイスを振り直す（残り${s.focus}）</button>`:''}<button id="mOk" class="pri">${pass?'続ける':'結果を受け入れる'}</button></div></div>`,
+    [['mR',()=>{SFX.tap();s.focus--;rr=true;rolled=dice.map(v=>v<5);dice=dice.map(v=>v>=5?v:d6());draw()}],['mOk',()=>{SFX.tap();closeModal();cb(pass)}]]);
+    let k=0;rolled.forEach(r=>{if(r){SFX.dice((RM?0:k*.09+.55));k++}});
+    setTimeout(()=>pass?SFX.ok():SFX.ng(),dl);
+  };
+  draw();
+}
+
+function finish(){
+  if(s.hp<=0)return endGame('retreat');
+  s.slot++;
+  if(s.slot>3){
+    endDay();
+    if(s.phase==='end')return;
+    save();
+    if(s.phase==='report')return curtain('調査期間の終わり','キャンプに戻り、報告書をまとめる',render);
+    return curtain(s.day+'日目',TIMES[0]+' · '+WEATHER[s.weather].n,()=>{render();if(s.alert>=10)setTimeout(encounter,1400)});
+  }
+  save();render();
+  if(s.alert>=10)encounter();
+}
+function endDay(){
+  const L=LOCS[s.loc];
+  if(s.food>0)s.food--;else{s.hp-=3;log('携帯食が尽きた。空腹で体力−3','bad')}
+  if(s.loc==='camp'){s.hp=Math.min(s.maxhp,s.hp+3);s.focus=Math.min(5,s.focus+2);s.alert=Math.max(0,s.alert-4);log('キャンプで夜を越した。体力と気力が回復し、気配も薄れた。','good')}
+  else{s.hp=Math.min(s.maxhp,s.hp+1);s.focus=Math.min(5,s.focus+1);gainAlert(L.dz);log(L.n+'で野宿した。ほとんど休めなかった。',L.dz?'bad':'')}
+  if(s.hp<=0){endGame('retreat');return}
+  if(s.day>=3){s.slot=3;s.phase='report';s.forced=true;log('調査期間が終わった。キャンプに戻り報告書をまとめる。');s.loc='camp';return}
+  s.day++;s.slot=0;s.weather=newWx();log(s.day+'日目の朝。天候：'+WEATHER[s.weather].n);
+}
+function doAct(id){
+  const a=ACTS.find(x=>x.id===id),L=LOCS[s.loc];
+  check(a.n,a.st,a.df,ok=>{
+    if(ok){log(a.ok,'good');if(a.clue)gain(a.clue);if(a.food)s.food+=a.food;if(s.loc==='den')gainAlert(1)}
+    else{log(a.ng,'bad');if(L.dz){gainAlert(L.dz);log('気配が強まった。','bad')}}
+    if(a.id==='a9'&&ok)SFX.call(.16);
+    finish();
+  },a.loc==='den'&&a.id==='a9'?NEB('ma',{detail:.8,call:true}):null);
+}
+function walk(from,to,cb){
+  const pc=document.getElementById('pc'),A0=LOCS[from],B=LOCS[to];
+  SFX.step();
+  if(!pc||RM)return cb();
+  const mx=(A0.x+B.x)/2,my=(A0.y+B.y)/2,dx=B.x-A0.x,dy=B.y-A0.y,l=Math.hypot(dx,dy),o=l*.12,qx=mx-dy/l*o,qy=my+dx/l*o,t0=performance.now(),D=750;
+  const st=now=>{const t=Math.min(1,(now-t0)/D),e=t<.5?2*t*t:1-(-2*t+2)**2/2,u=1-e,x=u*u*A0.x+2*u*e*qx+e*e*B.x,y=u*u*A0.y+2*u*e*qy+e*e*B.y;pc.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)})`);if(t<1)requestAnimationFrame(st);else cb()};
+  requestAnimationFrame(st);
+}
+function move(to){
+  if(busy)return;busy=true;
+  walk(s.loc,to,()=>{busy=false;
+  const L=LOCS[to];s.loc=to;log(L.n+'へ移動した。');
+  const arrive=()=>{
+    if(L.dz>0){const r=d6();
+      if(r===1){s.seenI=true;return check('ハガネイタチの群れをやり過ごす','stl',1,ok=>{if(ok)log('茂みに伏せ、小さな獣の群れをやり過ごした。鋼色の毛並みが見えた。');else{s.hp-=2;log('小型の獣の群れに噛みつかれた。体力−2','bad')}finish()},`<svg viewBox="0 0 400 130"><defs>${itaDefs('mi')}</defs><rect width="400" height="130" fill="#0b1b1e"/><path d="M0,110 C120,100 280,104 400,112 L400,130 0,130Z" fill="#06100f"/>${itachi('mi',40,40,1)}${itachi('mi',150,56,.8)}${itachi('mi',230,34,.95)}${itachi('mi',300,60,.7)}</svg>`)}
+      if(r===2){s.hp=Math.min(s.maxhp,s.hp+2);log('道中で薬草を見つけた。体力＋2','good')}
+      if(r===6){gainAlert(1);log('霧の奥で低い鳴き声がした。','bad');SFX.call(.1)}}
+    finish();
+  };
+  if(L.climb)check('岩棚をよじ登る','body',1,ok=>{if(!ok){s.hp-=2;log('足を滑らせた。体力−2','bad')}arrive()});else arrive();
+  });
+}
+function encounter(){
+  SFX.rumble();setTimeout(SFX.roar,700);
+  document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');
+  modal(`<div class="encart"><svg viewBox="196 -14 220 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-800" y="-400" width="2000" height="900" fill="#050d10"/><circle cx="352" cy="53" r="90" fill="#9ff6e0" opacity=".05"/><g class="rise">${nebula('en',{detail:1,call:true})}</g><g class="drift" fill="#dfefe9"><ellipse cx="300" cy="150" rx="420" ry="26" opacity=".35"/></g><g class="drift b" fill="#dfefe9"><ellipse cx="260" cy="128" rx="300" ry="18" opacity=".22"/></g></svg></div>
+<div class="encb"><p class="mk warn">気配 10/10 — 遭遇</p><h3>霧の中から巨体が現れた</h3><p>灰色の鱗、首まわりに広がる襞。霧鳴竜ネブラスが低く喉を鳴らし、こちらを見据えている。</p>
+<div class="btns"><button id="eH">${icon('stl')} 身を伏せてやり過ごす<small>隠密 · 成功2個 · ダイス${pool('stl')}個</small></button><button id="eR">${icon('body')} 全力で走って逃げる<small>体術 · 成功2個 · ダイス${pool('body')}個</small></button></div></div>`,
+  [['eH',()=>{closeModal();check('身を伏せてやり過ごす','stl',2,resE)}],['eR',()=>{closeModal();check('全力で走って逃げる','body',2,resE)}]],'enc');
+}
+function resE(ok){
+  if(ok)log('ネブラスは威嚇の咆哮を上げたが、追ってはこなかった。','good');
+  else{s.hp-=4;if(LOCS[s.loc].dz>1)s.loc='forest';log('尾の一振りに弾き飛ばされ、森まで退いた。体力−4','bad')}
+  gain('c11');s.alert=4;
+  if(s.hp<=0)return endGame('retreat');
+  save();render();
+}
+function endGame(kind){s.phase='end';s.end=kind;save();
+  curtain(kind==='retreat'?'調査中断':'ギルドの判定',kind==='retreat'?'救助隊の灯りが霧の向こうに見えた':'報告書が審査されている',render,'page')}
+
+function grade(){
+  const k=['c1','c5','c6','c9'].filter(c=>s.clues.includes(c)).length,n=s.clues.length,ch=s.choice;
+  if(s.end==='retreat')return{r:'E',h:'調査中断',x:'負傷によりギルドの救助隊に回収された。谷の謎は残されたままだ。'};
+  if(ch==='B')return k>=3?{r:'S',h:'真相解明',x:'ギルドはあなたの報告を採用した。牧場には頑丈な柵が立ち、窪地は保護区に指定された。翌年の春、霧鳴の谷で家畜の被害は一件も出なかった。'}:{r:'B',h:'正しい直感、足りない根拠',x:'結論は正しかったが、ギルドを動かすだけの証拠がなかった。追加調査の名目で、別の探究者が谷へ向かうことになった。'};
+  if(ch==='A')return s.clues.includes('c5')||s.clues.includes('c9')?{r:'D',h:'証拠と矛盾する報告',x:'苔しか含まない糞、獣の群れを追い払う鳴き声——自分で集めた記録と矛盾する報告は差し戻された。'}:{r:'C',h:'誤った討伐',x:'討伐隊が谷に入り、ネブラスは谷を去った。だが家畜の被害は止まらず、むしろ増えた。小さな牙の主は、まだ谷にいる。'};
+  return n>=6?{r:'C',h:'見送られた結論',x:'材料は揃っていたのに、結論を出さなかった。ギルドは慎重さを認めつつ、もう一歩踏み込んでほしかったと記した。'}:{r:'B',h:'慎重な判断',x:'確かな材料が少ないなか、無理に結論を出さなかった。あなたの記録は次の調査隊に引き継がれた。'};
+}
+
+/* ---------- views ---------- */
+const CATIC={'形態':'body','食性':'food','行動':'step','生息環境':'camp','周辺の生物':'obs'};
+function hud(){
+  const W=WEATHER[s.weather];
+  const seg=(v,m,c='',lo)=>`<div class="seg ${c}">${Array.from({length:m},(_,i)=>`<i class="${i<v?'f':''} ${c==='al'&&i>=7&&i<v?'hi':''} ${lo&&i<v?'lo':''}"></i>`).join('')}</div>`;
+  const ang=[200,250,290,340][s.slot]*Math.PI/180,dx=27+Math.cos(ang)*20,dy=28+Math.sin(ang)*20;
+  const dial=`<svg class="dial" viewBox="0 0 54 30" aria-hidden="true"><path d="M5,28 A22,22 0 0 1 49,28" fill="none" stroke="#264a4f" stroke-width="2"/>${[200,250,290,340].map((a,i)=>`<circle cx="${(27+Math.cos(a*Math.PI/180)*20).toFixed(1)}" cy="${(28+Math.sin(a*Math.PI/180)*20).toFixed(1)}" r="1.6" fill="${i<s.slot?'#97b3ad':'#264a4f'}"/>`).join('')}<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="5" fill="${s.slot===3?'#e6f2ee':s.slot===2?'#ffb07a':'#ffe7a8'}"/>${s.slot===3?`<circle cx="${(dx+2).toFixed(1)}" cy="${(dy-1.5).toFixed(1)}" r="4" fill="#06141a"/>`:''}</svg>`;
+  const ch=k=>prev[k]!==undefined&&prev[k]!==s[k]?'bump':'';
+  return `<header class="hud"><div><div class="when">${dial}<b>${s.day}日目 · ${TIMES[s.slot]}</b><span class="wx"><b>${W.n}</b>${W.x}</span></div>
+<div class="bars"><div>体力 <b class="${ch('hp')}">${Math.max(0,s.hp)}</b>/${s.maxhp}${seg(s.hp,s.maxhp,'hp',s.hp<=4)}</div><div>気力 <b class="${ch('focus')}">${s.focus}</b>/5${seg(s.focus,5)}</div><div>携帯食 <b class="${ch('food')}">${s.food}</b>${seg(Math.min(s.food,6),6)}</div><div>気配 <b class="${ch('alert')}" style="color:${s.alert>=7?'var(--warn)':''}">${s.alert}</b>/10${seg(s.alert,10,'al')}</div></div></div></header>`;
+}
+function explore(){
+  const L=LOCS[s.loc];
+  const acts=ACTS.filter(a=>a.loc===s.loc).map(a=>{
+    const done=a.clue&&s.clues.includes(a.clue),off=a.when&&!a.when.includes(s.slot);
+    return `<button data-act="${a.id}" class="${done?'done':''}" ${done||off?'disabled':''}>${icon(a.food?'food':a.st)}<span>${done?'✓ ':''}${a.n}</span><small>${done?'記録済み':off?a.hint:`${STAT[a.st]} · ダイス${pool(a.st)}個 · 成功${a.df}個${a.clue?'':' · 食料'}`}</small></button>`}).join('');
+  const camp=s.loc==='camp'?`<button data-cmd="rest">${icon('camp')}<span>野営して翌朝まで休む</span><small>体力＋3 · 気力＋2 · 気配−4 · 携帯食−1</small></button><button data-cmd="report">${icon('doc')}<span>報告書を書いて調査を終える</span><small>いつでも提出できる（${s.clues.length}/${TOTAL}件の記録）</small></button>`:'';
+  const med=has('med')&&!s.medUsed?`<button data-cmd="med">${icon('med')}<span>応急薬を使う</span><small>体力＋4 · 時間は進まない</small></button>`:'';
+  const fresh=s.fresh?`<div class="toast" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#16735f"/><g transform="translate(12,12)" color="#e8fff8">${IC[CATIC[CLUES[s.fresh].c]]}</g></svg><div><small>図鑑に記録 · ${CLUES[s.fresh].c}</small><b>${CLUES[s.fresh].t}</b></div></div>`:'';s.fresh=null;
+  return `<div class="ex"><div class="mapc">${map()}<p class="mapnote">光る輪の地点を押すと移動（1行動）。輪の色は危険度。</p></div>
+<div>${fresh}<section class="loc">${scene(s.loc,s.slot,s.weather,s.alert)}<div class="lb"><h2>${L.n}</h2><span class="dz l${L.dz}">${['安全','危険度 低','危険度 中','危険度 高'][L.dz]}${L.dz?' · 失敗すると気配＋'+L.dz:''}</span><p>${L.d}</p>
+<div class="acts">${acts}${camp}${med}</div>
+<p class="sub">移動する（1行動）</p><div class="acts">${L.adj.map(k=>`<button class="mv" data-move="${k}">${icon('step')}<span>${LOCS[k].n}へ</span><small>${['安全','危険度 低','危険度 中','危険度 高'][LOCS[k].dz]}${LOCS[k].climb?' · 登攀（体術判定）':''}</small></button>`).join('')}</div></div></section>
+<p class="sub">最近の出来事</p><ul class="log">${s.log.slice(0,6).map(l=>`<li class="${l.k}"><span>${l.d}日目${l.t}</span>${esc(l.x)}</li>`).join('')}</ul></div></div>`;
+}
+function annot(){
+  const A=[['c4',150,200,'四足 · 推定3トン以上',0],['c7',300,12,'霧を集める溝つきの鱗',1],['c3',388,80,'平たい歯で苔を削る',1],['c9',296,112,'喉袋で低く長く鳴く',1],['c10',112,96,'苔の寝床で眠る',0]];
+  return A.filter(([c])=>s.clues.includes(c)).map(([c,x,y,t,e])=>`<g><circle cx="${x}" cy="${y}" r="3" fill="#b9473a"/><text x="${e?x-7:x+7}" y="${y-6}" text-anchor="${e?'end':'start'}" font-size="11" font-weight="700" fill="#7a2a20" font-family="Zen Kaku Gothic New,sans-serif">${t}</text></g>`).join('');
+}
+function book(){
+  const n=s.clues.length,ita=s.seenI||['c1','c6','c9'].some(c=>s.clues.includes(c));
+  return `<div class="paper"><div class="plate"><div>${NEB('bk',{detail:.08+.92*n/TOTAL,sil:'#9fb3ad',vb:'0 -14 400 244',extra:annot()})}</div>
+<div><p class="mute" style="margin:0;font-weight:700">調査対象 · 大型種</p><h2 style="font-size:clamp(30px,4vw,44px)">霧鳴竜ネブラス</h2><div class="pct">${Math.round(n/TOTAL*100)}%</div><div class="meter"><span style="width:${n/TOTAL*100}%"></span></div><p class="mute" style="font-size:14px">記録 ${n}/${TOTAL}件。記録が増えるほど姿がはっきりし、図に所見が書き込まれる。</p></div></div>
+<div class="cats">${CATS.map(c=>{const all=Object.entries(CLUES).filter(([,v])=>v.c===c);return `<div class="cat"><h3>${c}</h3>${all.map(([id,v])=>s.clues.includes(id)?`<div class="clue"><b>${v.t}</b>${v.x}</div>`:`<div class="clue q">？？？ 未調査</div>`).join('')}</div>`}).join('')}</div>
+${ita?`<div class="sp"><svg viewBox="0 0 140 70" role="img" aria-label="ハガネイタチの姿"><defs>${itaDefs('bi')}</defs>${itachi('bi',0,4,1)}</svg><div><p class="mute" style="margin:0;font-weight:700;font-size:13px">周辺の生物 · 小型種</p><h3 style="margin:2px 0 4px">ハガネイタチ</h3><p class="mute" style="margin:0;font-size:15px">鋼色の毛並みをした小型の獣。十数頭の群れで動く。${s.clues.includes('c9')?'ネブラスの鳴き声を嫌い、一斉に逃げ散る。':''}</p></div></div>`:''}</div>`;
+}
+function me(){
+  const bg=BGS.find(b=>b.id===s.bg);
+  return `<div class="me"><h2>${esc(s.name)}</h2><p class="sm" style="font-size:15px">${bg.n} — ${bg.d}</p>
+<div class="stg">${Object.keys(STAT).map(k=>`<div>${icon(k)} ${STAT[k]}<b>${s.st[k]}</b><small>今のダイス${pool(k)}</small></div>`).join('')}</div>
+<h3>携行品</h3><div class="inv">${s.items.map(i=>{const it=ITEMS.find(x=>x.id===i);return `<div><b>${it.n}</b><br><span class="sm">${it.d}${i==='med'&&s.medUsed?'（使用済み）':''}</span></div>`}).join('')}</div>
+<h3>調査の記録</h3><ul class="log">${s.log.map(l=>`<li class="${l.k}"><span>${l.d}日目${l.t}</span>${esc(l.x)}</li>`).join('')}</ul>
+<p><button data-cmd="quit">タイトルに戻る（進行は保存済み）</button></p></div>`;
+}
+function renderPlay(){
+  app.innerHTML=hud()+`<div class="wrap"><nav class="tabs">${[['explore','探索'],['book','生態図鑑'],['me','探究者']].map(([k,n])=>`<button data-tab="${k}" class="${s.tab===k?'on':''}">${n}${k==='book'?`<em>${s.clues.length}</em>`:''}</button>`).join('')}</nav>${s.tab==='explore'?explore():s.tab==='book'?book():me()}</div>`;
+}
+const SEAL='<svg class="seal" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#16735f" stroke-width="3"/><circle cx="32" cy="32" r="23" fill="none" stroke="#16735f" stroke-width="1.5"/><path d="M18,38 C22,26 30,22 34,18 C34,26 40,30 46,30 C40,34 34,40 18,38Z" fill="#16735f"/><circle cx="40" cy="24" r="2" fill="#16735f"/></svg>';
+function renderCreate(){
+  const sb=st=>`<div class="sb">${Object.keys(STAT).map(k=>`<span>${STAT[k]}</span><i>${Array.from({length:3},(_,j)=>`<span class="${j<st[k]?'f':''}"></span>`).join('')}</i>`).join('')}</div>`;
+  app.innerHTML=`<div class="wrap create"><h2>探究者を登録する</h2>
+<div class="brief">${SEAL}<div><b>ギルドからの依頼</b>霧鳴の谷の村で、夜ごと家畜が襲われている。村人は谷の奥に棲む大型生物「霧鳴竜ネブラス」の仕業だと訴え、討伐を求めている。3日間で生態を調べ、ギルドに報告せよ。討伐か、それ以外か——判断はあなたの記録に委ねられる。</div></div>
+<details><summary>遊び方</summary><ul>
+<li>判定は能力値の数だけ6面ダイスを振り、5か6が出たダイスを「成功」と数える。必要な成功数に届けば達成。</li>
+<li>気力1を使うと、その判定で失敗したダイスを一度だけ振り直せる。</li>
+<li>1日は朝・昼・夕・夜の4行動。移動も1行動を使う。調べものによっては時間帯が決まっている。</li>
+<li>危険な場所で判定に失敗すると気配が上がる。10になるとネブラスと遭遇する。</li>
+<li>夜を越すたびに携帯食を1つ食べる。キャンプで休むと大きく回復する。</li>
+<li>3日目の夜が明けるまでに（またはキャンプでいつでも）報告書を提出する。</li></ul></details>
+<label class="nm" for="nm">名前<input id="nm" maxlength="16" placeholder="名無しの探究者" value="${esc(draft.name)}"></label>
+<h3>出自</h3><div class="grid">${BGS.map(b=>`<button data-bg="${b.id}" class="${draft.bg===b.id?'on':''}" aria-pressed="${draft.bg===b.id}"><b>${b.n}</b><small>${b.d}</small>${sb(b.s)}</button>`).join('')}</div>
+<h3>携行品を2つ選ぶ（${draft.items.length}/2）</h3><div class="grid">${ITEMS.map(i=>`<button data-item="${i.id}" class="${draft.items.includes(i.id)?'on':''}" aria-pressed="${draft.items.includes(i.id)}"><b>${i.n}</b><small>${i.d}</small></button>`).join('')}</div>
+<button class="pri" data-cmd="start" ${draft.items.length===2?'':'disabled'} style="width:100%;padding:16px;font-size:18px">谷へ向かう</button></div>`;
+  $('#nm').oninput=e=>{draft.name=e.target.value};
+}
+function renderReport(){
+  const opts=[['A','ネブラスが家畜を襲っている。討伐隊を要請する。'],['B','被害の主はハガネイタチの群れ。ネブラスはむしろ群れを遠ざけている。窪地を保護し、牧場に柵を設ける。'],['C','判断材料が足りない。結論は出さず、追加調査を要請する。']];
+  app.innerHTML=`<div class="wrap report"><div class="paper"><h2>生態調査報告書</h2><p class="mute">調査対象：霧鳴竜ネブラス　探究者：${esc(s.name)}</p>
+${s.forced?'<p style="font-weight:700">調査期間の3日間が終わった。集めた記録から結論を出そう。</p>':''}
+<h3>集めた記録（${s.clues.length}/${TOTAL}）</h3><div class="cats">${s.clues.length?s.clues.map(c=>`<div class="clue"><b>${CLUES[c].t}</b>${CLUES[c].x}</div>`).join(''):'<p class="mute">記録はまだない。</p>'}</div>
+<h3>結論を選ぶ</h3><div class="choice">${opts.map(([k,t])=>`<button data-choice="${k}" class="${s.choice===k?'on':''}" aria-pressed="${s.choice===k}"><span>${k}</span>${t}</button>`).join('')}</div>
+<div class="row"><button class="pri" data-cmd="submit" ${s.choice?'':'disabled'}>この結論で提出する</button>${s.forced?'':'<button data-cmd="back">まだ調査を続ける</button>'}</div></div></div>`;
+}
+function renderEnd(){
+  const g=grade(),low='DE'.includes(g.r);
+  const art=g.r==='S'?`<svg viewBox="0 0 400 230" role="img" aria-label="保護区で眠るネブラス"><rect width="400" height="230" fill="#123039"/><circle cx="320" cy="50" r="18" fill="#e6f2ee"/><path d="M0,190 C100,170 300,176 400,186 L400,230 0,230Z" fill="#0a1719"/><ellipse cx="200" cy="214" rx="170" ry="14" fill="#9ff6e0" opacity=".25" class="glow"/>${nebula('ens',{detail:1})}</svg>`
+    :g.r==='E'?`<svg viewBox="0 0 400 230" aria-hidden="true"><rect width="400" height="230" fill="#071214"/><circle cx="200" cy="140" r="90" fill="#ffd58a" opacity=".12"/><circle cx="200" cy="140" r="6" fill="#ffd58a"/><g class="drift" fill="#dfefe9"><ellipse cx="200" cy="150" rx="260" ry="30" opacity=".25"/></g></svg>`
+    :NEB('enx',{detail:g.r==='B'?.7:.35,vb:'0 0 400 230'});
+  app.innerHTML=`<div class="wrap end"><div class="art">${art}</div><div><div class="stamp ${low?'low':''}">${g.r}</div><h2>${g.h}</h2><p style="font-size:17px">${g.x}</p>
+<div class="stg"><div>記録<b>${s.clues.length}</b></div><div>図鑑<b>${Math.round(s.clues.length/TOTAL*100)}%</b></div><div>日数<b>${s.day}</b></div><div>体力<b>${Math.max(0,s.hp)}</b></div></div>
+<h3>未記録の項目</h3><p class="sm" style="font-size:15px">${Object.entries(CLUES).filter(([k])=>!s.clues.includes(k)).map(([,v])=>v.t).join('、')||'なし — 図鑑が完成した！'}</p>
+<button class="pri" data-cmd="new" style="width:100%;margin-top:16px">新しい探究者で挑む</button></div></div>`;
+  setTimeout(SFX.stamp,RM?0:450);if(g.r==='S')setTimeout(()=>SFX.call(.12),1500);
+}
+function render(){
+  if(!s)return;
+  closeModal();
+  if(s.phase==='play')renderPlay();else if(s.phase==='report')renderReport();else renderEnd();
+  const v=s.phase+(s.phase==='play'?s.tab:'');
+  if(v!==view){window.scrollTo(0,0);view=v}
+  if(bellNext){bellNext=false;setTimeout(SFX.bell,120)}
+  prev={hp:s.hp,focus:s.focus,food:s.food,alert:s.alert};
+  const va=s.phase==='play'&&s.alert>=6?(s.alert-5)/5*.9:0;
+  VIG.style.opacity=va;VIG.style.setProperty('--va',va);VIG.classList.toggle('pulse',va>0);
+  setFX();ambient();
+}
+
+function start(){
+  const bg=BGS.find(b=>b.id===draft.bg);
+  s={phase:'play',name:draft.name.trim()||'名無しの探究者',bg:bg.id,st:{...bg.s},items:[...draft.items],maxhp:8+bg.s.body,focus:4,food:3+(draft.items.includes('ration')?2:0),medUsed:false,day:1,slot:0,weather:newWx(),loc:'camp',alert:0,clues:[],log:[],tab:'explore',choice:null,forced:false};
+  s.hp=s.maxhp;
+  log('霧鳴の谷に到着した。天候：'+WEATHER[s.weather].n+'。まずは牧場か森から調べよう。');
+  save();curtain('1日目','朝 · '+WEATHER[s.weather].n,render);
+}
+
+const titleNeb=()=>{const g=document.getElementById('tneb');if(g)g.innerHTML=nebSil()};
+titleNeb();
+const TITLEH=app.innerHTML;
+function toTitle(){s=null;view='';app.innerHTML=TITLEH;const sv=load();if(sv&&sv.phase&&sv.phase!=='end')$('#contBtn').hidden=false;VIG.style.opacity=0;VIG.classList.remove('pulse');setFX();ambient();window.scrollTo(0,0)}
+
+document.addEventListener('pointerdown',audioInit,{once:false,passive:true});
+document.addEventListener('keydown',audioInit,{passive:true});
+app.addEventListener('click',e=>{
+  const t=e.target.closest('[data-cmd],[data-tab],[data-move],[data-act],[data-bg],[data-item],[data-choice]');if(!t||t.disabled||busy)return;
+  audioInit();
+  const d=t.dataset;
+  if(!d.move&&!d.act)SFX.tap();
+  if(d.tab){s.tab=d.tab;if(d.tab==='book')SFX.page();save();return render()}
+  if(d.move)return move(d.move);
+  if(d.act)return doAct(d.act);
+  if(d.bg){draft.bg=d.bg;return renderCreate()}
+  if(d.item){const i=draft.items.indexOf(d.item);if(i>=0)draft.items.splice(i,1);else if(draft.items.length<2)draft.items.push(d.item);return renderCreate()}
+  if(d.choice){s.choice=d.choice;save();return renderReport()}
+  const c=d.cmd;
+  if(c==='new'){draft={name:'',bg:'tracker',items:[]};s=null;view='';try{localStorage.removeItem(KEY)}catch(e){}renderCreate();window.scrollTo(0,0);setFX();ambient()}
+  else if(c==='cont'){s=load();if(s){s.fresh=null;render()}}
+  else if(c==='start')start();
+  else if(c==='rest'){log('焚き火のそばで早めに休むことにした。');s.slot=3;finish()}
+  else if(c==='report'){s.phase='report';SFX.page();save();render()}
+  else if(c==='back'){s.phase='play';save();render()}
+  else if(c==='submit'){endGame('report')}
+  else if(c==='med'){s.medUsed=true;s.hp=Math.min(s.maxhp,s.hp+4);log('応急薬を使った。体力＋4','good');SFX.ok();save();render()}
+  else if(c==='quit')toTitle();
+});
+app.addEventListener('keydown',e=>{const t=e.target.closest('g[data-move]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();audioInit();move(t.dataset.move)}});
+
+window.claude?.hot?.snapshot?.(()=>({s,draft}));
+const boot=d=>{if(d&&d.draft)draft=d.draft;if(d&&d.s){s=d.s;render()}else toTitle()};
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
