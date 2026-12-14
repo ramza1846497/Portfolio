@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>転出届</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="vignette"></div>
+  <div id="fade"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-left">
+      <div id="ticket">整理券：<span id="ticket-no">なし</span></div>
+      <div id="docs-title">所持書類 <span class="hint pc-only">[Tab]</span></div>
+      <ul id="docs-list"><li class="empty">（なし）</li></ul>
+      <div id="objective"></div>
+    </div>
+    <canvas id="hud-clock" width="200" height="200"></canvas>
+    <div id="hud-time"></div>
+    <div id="crosshair"></div>
+    <div id="prompt"></div>
+    <div id="subtitles"></div>
+    <div id="status-tags"></div>
+  </div>
+
+  <!-- スマホ操作 -->
+  <div id="touch-ui" class="hidden">
+    <div id="touch-look"></div>
+    <div id="stick"><div id="stick-knob"></div></div>
+    <div id="touch-buttons">
+      <button id="btn-docs" class="tbtn small">書類</button>
+      <button id="btn-crouch" class="tbtn">しゃがむ</button>
+      <button id="btn-interact" class="tbtn big">調べる</button>
+    </div>
+  </div>
+
+  <!-- 書類ビューア -->
+  <div id="doc-viewer" class="hidden">
+    <div id="doc-paper"></div>
+    <div id="doc-nav"><button id="doc-prev">◀</button><span id="doc-page"></span><button id="doc-next">▶</button><button id="doc-close">閉じる</button></div>
+  </div>
+
+  <!-- タイトル -->
+  <div id="title" class="screen">
+    <div class="title-inner">
+      <div class="title-small">○○市役所 1階 市民ホール</div>
+      <h1>転出届</h1>
+      <div class="title-sub">閉庁まで、あと三十分です。</div>
+      <label class="name-label">申請者氏名
+        <input id="name-input" type="text" maxlength="10" placeholder="例：山田 太郎" autocomplete="off" />
+      </label>
+      <button id="start-btn" class="btn">受付を始める</button>
+      <div class="howto">
+        <p class="pc-only">WASD：移動 / マウス：視点 / E：調べる・手続き / C：しゃがむ / Tab：書類</p>
+        <p class="touch-only">左下スティック：移動 / 右側スワイプ：視点 / ボタン：調べる・しゃがむ・書類</p>
+        <p>整理券を取り、呼ばれた窓口で手続きを。必要書類を揃えて総合案内へ転出届を提出してください。</p>
+        <p class="dim">担当の者には、お気をつけください。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 一時停止 -->
+  <div id="pause" class="screen hidden">
+    <div class="title-inner">
+      <h2>一時停止中</h2>
+      <p>クリックで再開</p>
+    </div>
+  </div>
+
+  <!-- 結果 -->
+  <div id="result" class="screen hidden">
+    <div class="title-inner">
+      <h2 id="result-title"></h2>
+      <p id="result-text"></p>
+      <button id="retry-btn" class="btn">もう一度申請する</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
