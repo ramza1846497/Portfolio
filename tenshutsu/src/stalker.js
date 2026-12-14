@@ -120,9 +120,7 @@ export class Stalker {
   say(text, force = false) {
     const d = this.distanceTo(this.player.pos.x, this.player.pos.z);
     if (!force && d > 13) return;
-    const vol = Math.max(0.15, 1 - d / 14);
     this.ui.say(text, 'stalker', 3.8, '担当の者');
-    this.audio.speak(text, { stalker: true, vol, pan: this.game.panOf(this.pos) });
   }
 
   // プレイヤーが隠れているか
@@ -221,8 +219,10 @@ export class Stalker {
       case 'rise': {
         // ゆっくり立ち上がり、深く頭を下げる
         const k = Math.min(1, this.stateT / 2.5);
-        this.h.hips.position.y = 0.5 + (0.88 - 0.5) * Math.min(1, k * 2);
-        this.h.legs.forEach((l) => (l.rotation.x = (-Math.PI / 2 + 0.05) * Math.max(0, 1 - k * 2)));
+        this.h.hips.position.y = 0.55 + (0.88 - 0.55) * Math.min(1, k * 2);
+        this.h.legs.forEach((l) => (l.rotation.x = (-Math.PI / 2 + 0.08) * Math.max(0, 1 - k * 2)));
+        this.h.knees.forEach((kn) => (kn.rotation.x = (Math.PI / 2 - 0.05) * Math.max(0, 1 - k * 2)));
+        this.h.elbows.forEach((e) => (e.rotation.x = -1.0 * Math.max(0, 1 - k * 2)));
         this.bow = BOW * Math.max(0, k * 1.5 - 0.5);
         this.h.torso.rotation.x = this.bow;
         this.h.arms.forEach((a) => (a.rotation.x = -this.bow));
@@ -477,7 +477,6 @@ export class Stalker {
     this.player.camera.position.y += (1.55 - this.player.camera.position.y) * Math.min(1, dt * 3);
     if (t > 1.7 && !this.caughtSaid) {
       this.caughtSaid = true;
-      this.audio.speak('受理いたしました。', { stalker: true, vol: 1 });
     }
     if (t > 2.6 && !this.caughtText) {
       this.caughtText = true;

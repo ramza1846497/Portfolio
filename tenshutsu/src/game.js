@@ -83,7 +83,7 @@ export class Game {
     setTimeout(() => {
       if (this.phase === 'over' && !item.force) return;
       if (item.onStart) item.onStart();
-      const dur = this.audio.speak(item.text, { pa: true }) || item.text.length * 0.11;
+      const dur = item.text.length * 0.11;
       this.ui.say(item.text, 'pa', Math.max(3.5, dur + 1.2));
       if (item.endChime) setTimeout(() => this.audio.chime(false), dur * 1000 + 200);
     }, chimeDur * 1000);
@@ -164,9 +164,7 @@ export class Game {
 
   staffSay(no, text, dur = 3.5) {
     const npc = this.staff.byWindow(no);
-    const pos = npc ? npc.h.root.position : new THREE.Vector3();
     this.ui.say(text, 'staff', dur, npc ? `${npc.name}` : '職員');
-    this.audio.speak(text, { staff: true, vol: 0.8, pan: this.panOf(pos) });
   }
 
   panOf(pos) {
@@ -404,7 +402,6 @@ export class Game {
     this.audio.chime(false);
     const text = '17時15分になりました。本日の業務は、終了いたしました。';
     setTimeout(() => {
-      this.audio.speak(text, { pa: true });
       this.ui.say(text, 'pa', 6);
     }, 1900);
     setTimeout(() => {

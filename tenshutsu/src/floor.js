@@ -1,6 +1,8 @@
 // 市役所1階フロアの生成。見た目と同時に当たり判定・遮蔽物・ナビグリッド用の箱を登録する。
 import * as THREE from 'three';
 import * as T from './textures.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const BOUNDS = { minX: -20, maxX: 20, minZ: -12, maxZ: 12 };
 export const CEIL = 3.2;
@@ -39,21 +41,21 @@ export function buildFloor(scene) {
   const mats = {
     wall: new THREE.MeshLambertMaterial({ map: T.wallTexture(8, 1) }),
     wallShort: new THREE.MeshLambertMaterial({ map: T.wallTexture(2, 1) }),
-    counterTop: new THREE.MeshLambertMaterial({ color: 0xc9b99a }),
-    counterBody: new THREE.MeshLambertMaterial({ color: 0x8e8a80 }),
-    pillar: new THREE.MeshLambertMaterial({ color: 0xd3d0c6 }),
-    partition: new THREE.MeshLambertMaterial({ color: 0x9ba4a8 }),
-    partitionFrame: new THREE.MeshLambertMaterial({ color: 0x5f6467 }),
-    benchSeat: new THREE.MeshLambertMaterial({ color: 0x3f5e74 }),
-    benchLeg: new THREE.MeshLambertMaterial({ color: 0x55585b }),
-    desk: new THREE.MeshLambertMaterial({ color: 0xb8ad97 }),
-    deskBody: new THREE.MeshLambertMaterial({ color: 0x7e8285 }),
-    metal: new THREE.MeshLambertMaterial({ color: 0x9a9da0 }),
+    counterTop: new THREE.MeshPhongMaterial({ map: T.woodTexture(1, 1), shininess: 30, specular: 0x222222 }),
+    counterBody: new THREE.MeshLambertMaterial({ map: T.panelTexture(1, 1) }),
+    pillar: new THREE.MeshLambertMaterial({ map: T.panelTexture(1, 1, '#d8d5cc') }),
+    partition: new THREE.MeshLambertMaterial({ map: T.panelTexture(1, 1, '#8e9aa2') }),
+    partitionFrame: new THREE.MeshPhongMaterial({ color: 0x8d9296, shininess: 50 }),
+    benchSeat: new THREE.MeshPhongMaterial({ color: 0x35607e, shininess: 25, specular: 0x333333 }),
+    benchLeg: new THREE.MeshPhongMaterial({ color: 0xa0a4a8, shininess: 60 }),
+    desk: new THREE.MeshLambertMaterial({ map: T.woodTexture(1, 1, [210, 196, 170]) }),
+    deskBody: new THREE.MeshLambertMaterial({ color: 0x8a8e91 }),
+    metal: new THREE.MeshPhongMaterial({ color: 0xa3a6aa, shininess: 50 }),
     dark: new THREE.MeshLambertMaterial({ color: 0x2a2c2e }),
     monitor: new THREE.MeshLambertMaterial({ color: 0x1a1c1e, emissive: 0x0a1418 }),
-    cabinet: new THREE.MeshLambertMaterial({ color: 0xb0b3ae }),
-    pot: new THREE.MeshLambertMaterial({ color: 0x8a6b4f }),
-    leaf: new THREE.MeshLambertMaterial({ color: 0x3d5a38 }),
+    cabinet: new THREE.MeshLambertMaterial({ map: T.panelTexture(1, 1, '#b9bcb7') }),
+    pot: new THREE.MeshLambertMaterial({ color: 0xd9d4c8 }),
+    leaf: new THREE.MeshLambertMaterial({ color: 0x46683c, side: THREE.DoubleSide }),
     chair: new THREE.MeshLambertMaterial({ color: 0x33383d }),
     acrylic: new THREE.MeshLambertMaterial({ color: 0xcfe6ee, transparent: true, opacity: 0.25, depthWrite: false }),
     lightPanel: new THREE.MeshBasicMaterial({ color: 0xf4f8ff }),
@@ -61,11 +63,44 @@ export function buildFloor(scene) {
   };
 
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  // 角を丸める素材と、テクスチャを何mごとに繰り返すか
+  const ROUND = new Map([
+    [mats.counterTop, [0.02, 1.6]], [mats.counterBody, [0.02, 1.2]], [mats.pillar, [0.06, 0]], [mats.partition, [0.035, 1.2]],
+    [mats.partitionFrame, [0.012, 0]], [mats.desk, [0.015, 1.4]], [mats.deskBody, [0.015, 0]], [mats.cabinet, [0.02, 0.9]],
+    [mats.metal, [0.01, 0]], [mats.dark, [0.004, 0]], [mats.monitor, [0.012, 0]], [mats.benchSeat, [0.025, 0]], [mats.benchLeg, [0.01, 0]],
+  ]);
+  const geoCache = new Map();
+  function rgeo(w, h, d, r, tile) {
+    const key = [w, h, d, r, tile].map((v) => v.toFixed(3)).join(',');
+    if (geoCache.has(key)) return geoCache.get(key);
+    const rr = Math.min(r, Math.min(w, h, d) * 0.45);
+    const geo = new RoundedBoxGeometry(w, h, d, 2, rr);
+    if (tile) {
+      // 長いカウンターなどでテクスチャが伸びないよう、UVを実寸に合わせる
+      const uv = geo.attributes.uv;
+      const n = geo.attributes.normal;
+      for (let i = 0; i < uv.count; i++) {
+        const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
+        const uLen = ax > 0.5 ? d : w;
+        const vLen = ay > 0.5 ? d : h;
+        uv.setXY(i, (uv.getX(i) * uLen) / tile, ay > 0.5 ? uv.getY(i) : uv.getY(i) * Math.max(1, vLen / 1.2));
+      }
+    }
+    geoCache.set(key, geo);
+    return geo;
+  }
+
+  // 接地の陰（あとで1枚にまとめる）
+  const aoRects = [];
+  function ao(minX, maxX, minZ, maxZ, pad = 0.25, strength = 1) {
+    aoRects.push([minX - pad, maxX + pad, minZ - pad, maxZ + pad, strength]);
+  }
 
   function mesh(geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) {
-    const m = new THREE.Mesh(geo, mat);
+    const rd = geo === boxGeo && ROUND.get(mat);
+    const m = new THREE.Mesh(rd ? rgeo(sx, sy, sz, rd[0], rd[1]) : geo, mat);
     m.position.set(x, y, z);
-    m.scale.set(sx, sy, sz);
+    if (!rd) m.scale.set(sx, sy, sz);
     m.matrixAutoUpdate = false;
     m.updateMatrix();
     scene.add(m);
@@ -75,6 +110,7 @@ export function buildFloor(scene) {
   // 箱を置いて当たり判定も登録
   function box(minX, maxX, minZ, maxZ, y0, y1, mat, opt = {}) {
     const m = mesh(boxGeo, mat, (minX + maxX) / 2, (y0 + y1) / 2, (minZ + maxZ) / 2, maxX - minX, y1 - y0, maxZ - minZ);
+    if (y0 < 0.06 && opt.ao !== false) ao(minX, maxX, minZ, maxZ, opt.aoPad ?? 0.22);
     if (opt.collide !== false) {
       const c = { minX, maxX, minZ, maxZ, minY: y0, maxY: y1, occlude: opt.occlude !== false, playerOnly: !!opt.playerOnly };
       colliders.push(c);
@@ -98,11 +134,18 @@ export function buildFloor(scene) {
 
   // ---- 外壁 ----
   const t = 0.3;
-  box(BOUNDS.minX - t, BOUNDS.maxX + t, BOUNDS.minZ - t, BOUNDS.minZ, 0, CEIL, mats.wall); // 北
-  box(BOUNDS.minX - t, BOUNDS.minX, BOUNDS.minZ, BOUNDS.maxZ, 0, CEIL, mats.wall); // 西
-  box(BOUNDS.maxX, BOUNDS.maxX + t, BOUNDS.minZ, BOUNDS.maxZ, 0, CEIL, mats.wall); // 東
-  box(BOUNDS.minX - t, -3, BOUNDS.maxZ, BOUNDS.maxZ + t, 0, CEIL, mats.wall); // 南（西側）
-  box(3, BOUNDS.maxX + t, BOUNDS.maxZ, BOUNDS.maxZ + t, 0, CEIL, mats.wall); // 南（東側）
+  const noAo = { ao: false };
+  box(BOUNDS.minX - t, BOUNDS.maxX + t, BOUNDS.minZ - t, BOUNDS.minZ, 0, CEIL, mats.wall, noAo); // 北
+  box(BOUNDS.minX - t, BOUNDS.minX, BOUNDS.minZ, BOUNDS.maxZ, 0, CEIL, mats.wall, noAo); // 西
+  box(BOUNDS.maxX, BOUNDS.maxX + t, BOUNDS.minZ, BOUNDS.maxZ, 0, CEIL, mats.wall, noAo); // 東
+  box(BOUNDS.minX - t, -3, BOUNDS.maxZ, BOUNDS.maxZ + t, 0, CEIL, mats.wall, noAo); // 南（西側）
+  box(3, BOUNDS.maxX + t, BOUNDS.maxZ, BOUNDS.maxZ + t, 0, CEIL, mats.wall, noAo); // 南（東側）
+  // 壁際の陰
+  ao(BOUNDS.minX, BOUNDS.maxX, BOUNDS.minZ - 0.1, BOUNDS.minZ, 0.35, 0.7);
+  ao(BOUNDS.minX - 0.1, BOUNDS.minX, BOUNDS.minZ, BOUNDS.maxZ, 0.35, 0.7);
+  ao(BOUNDS.maxX, BOUNDS.maxX + 0.1, BOUNDS.minZ, BOUNDS.maxZ, 0.35, 0.7);
+  ao(BOUNDS.minX, -3, BOUNDS.maxZ, BOUNDS.maxZ + 0.1, 0.35, 0.7);
+  ao(3, BOUNDS.maxX, BOUNDS.maxZ, BOUNDS.maxZ + 0.1, 0.35, 0.7);
   box(-3, 3, BOUNDS.maxZ, BOUNDS.maxZ + t, 2.85, CEIL, mats.wallShort, { collide: false }); // シャッター上部
 
   // 風除室（シャッターの外）
@@ -194,28 +237,29 @@ export function buildFloor(scene) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = yaw;
-    const top = new THREE.Mesh(boxGeo, mats.desk);
-    top.scale.set(1.4, 0.05, 0.7);
-    top.position.set(0, 0.72, 0.55);
-    g.add(top);
-    const body = new THREE.Mesh(boxGeo, mats.deskBody);
-    body.scale.set(1.4, 0.7, 0.05);
-    body.position.set(0, 0.36, 0.88);
-    g.add(body);
-    const mon = new THREE.Mesh(boxGeo, mats.monitor);
-    mon.scale.set(0.5, 0.32, 0.04);
-    mon.position.set(0.3, 0.95, 0.75);
-    g.add(mon);
-    const papers = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: 0xeeeeea }));
-    papers.scale.set(0.3, 0.08, 0.22);
-    papers.position.set(-0.4, 0.79, 0.5);
-    g.add(papers);
+    const part = (mat, w, h, d, x, y, zz) => {
+      const rd = ROUND.get(mat) || [0.01, 0];
+      const m = new THREE.Mesh(rgeo(w, h, d, rd[0], rd[1]), mat);
+      m.position.set(x, y, zz);
+      g.add(m);
+      return m;
+    };
+    part(mats.desk, 1.4, 0.04, 0.7, 0, 0.72, 0.55);
+    part(mats.deskBody, 1.38, 0.68, 0.04, 0, 0.36, 0.88);
+    part(mats.deskBody, 0.4, 0.66, 0.66, -0.48, 0.35, 0.55);
+    part(mats.monitor, 0.52, 0.32, 0.035, 0.28, 0.98, 0.76);
+    part(mats.metal, 0.05, 0.16, 0.05, 0.28, 0.8, 0.79);
+    part(mats.dark, 0.42, 0.015, 0.14, 0.2, 0.75, 0.42);
+    part(new THREE.MeshLambertMaterial({ color: 0xeeeee8 }), 0.3, 0.08, 0.22, -0.4, 0.78, 0.5);
+    part(new THREE.MeshLambertMaterial({ color: 0x3b5d8a }), 0.06, 0.24, 0.2, -0.62, 0.86, 0.78);
+    part(new THREE.MeshLambertMaterial({ color: 0x8b2f2f }), 0.05, 0.24, 0.2, -0.56, 0.86, 0.78);
     scene.add(g);
     // 当たり判定は机の範囲（回転を考慮した軸平行箱）
     const v = new THREE.Vector3(0, 0, 0.55).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     const hw = Math.abs(Math.cos(yaw)) * 0.7 + Math.abs(Math.sin(yaw)) * 0.35;
     const hd = Math.abs(Math.sin(yaw)) * 0.7 + Math.abs(Math.cos(yaw)) * 0.35;
     colliders.push({ minX: x + v.x - hw, maxX: x + v.x + hw, minZ: z + v.z - hd, maxZ: z + v.z + hd, minY: 0, maxY: 0.75, occlude: false });
+    ao(x + v.x - hw, x + v.x + hw, z + v.z - hd, z + v.z + hd, 0.15, 0.8);
   }
   BACK_SEATS.forEach((s) => staffDesk(s.pos[0], s.pos[1], s.yaw));
   [[-18.5, -11.6], [-17.6, -11.6], [-4, -11.6], [-3.1, -11.6], [12, -11.6], [12.9, -11.6], [13.8, -11.6]].forEach(([x, z]) => {
@@ -240,21 +284,33 @@ export function buildFloor(scene) {
   partition(-1.2, 1.6, -6.45, -6.33);
 
   // ---- 待合ベンチ ----
+  // 待合ベンチ：金属の梁に成形樹脂の座面が4つ並ぶ連結椅子
+  const seatShells = [];
+  const seatBacks = [];
+  const benchMetal = [];
   function bench(cx, cz, alongX, facing) {
     const len = 2.4;
     const sx = alongX ? len : 0.5;
     const sz = alongX ? 0.5 : len;
-    box(cx - sx / 2, cx + sx / 2, cz - sz / 2, cz + sz / 2, 0.38, 0.46, mats.benchSeat, { occlude: false });
-    // 背もたれ（facingの反対側）
-    const bx = alongX ? cx : cx - facing * 0.24;
-    const bz = alongX ? cz - facing * 0.24 : cz;
-    mesh(boxGeo, mats.benchSeat, bx, 0.72, bz, alongX ? len : 0.05, 0.5, alongX ? 0.05 : len);
-    // 脚
-    for (const s of [-1, 1]) {
-      mesh(boxGeo, mats.benchLeg, alongX ? cx + s * (len / 2 - 0.15) : cx, 0.19, alongX ? cz : cz + s * (len / 2 - 0.15), alongX ? 0.05 : 0.45, 0.38, alongX ? 0.45 : 0.05);
-    }
+    colliders.push({ minX: cx - sx / 2, maxX: cx + sx / 2, minZ: cz - sz / 2, maxZ: cz + sz / 2, minY: 0.0, maxY: 0.46, occlude: false });
+    ao(cx - sx / 2, cx + sx / 2, cz - sz / 2, cz + sz / 2, 0.18, 0.7);
     const yaw = alongX ? (facing > 0 ? Math.PI : 0) : (facing > 0 ? -Math.PI / 2 : Math.PI / 2);
-    // 座る位置（ベンチ上に2か所）
+    // ローカル座標（前方=-Z）を世界座標へ
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    const place = (arr, lx, ly, lz, rx = 0) => {
+      const p = new THREE.Vector3(lx, ly, lz).applyQuaternion(q).add(new THREE.Vector3(cx, 0, cz));
+      const r = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, yaw, 0, 'YXZ'));
+      arr.push(new THREE.Matrix4().compose(p, r, new THREE.Vector3(1, 1, 1)));
+    };
+    for (let i = 0; i < 4; i++) {
+      const lx = -0.84 + i * 0.56;
+      place(seatShells, lx, 0.43, -0.02, 0.06);
+      place(seatBacks, lx, 0.72, 0.21, -0.16);
+    }
+    place(benchMetal, 0, 0.32, 0.05); // 梁
+    for (const lx of [-0.9, 0.9]) {
+      place(benchMetal, lx, 0.16, 0.05, Math.PI / 2); // 脚（後で別形状）
+    }
     const seats = [-0.6, 0.6].map((o) => new THREE.Vector3(alongX ? cx + o : cx + facing * 0.02, 0, alongX ? cz + facing * 0.02 : cz + o));
     benches.push({ center: new THREE.Vector3(cx, 0.45, cz), seats, yaw, alongX, facing });
   }
@@ -264,9 +320,26 @@ export function buildFloor(scene) {
   // 福祉課向き（+X）
   bench(12, -1.5, false, 1);
   bench(12, 1.6, false, 1);
+  {
+    const shellGeo = new RoundedBoxGeometry(0.5, 0.05, 0.44, 3, 0.022);
+    const backGeo = new RoundedBoxGeometry(0.48, 0.4, 0.04, 3, 0.018);
+    const shells = new THREE.InstancedMesh(shellGeo, mats.benchSeat, seatShells.length);
+    seatShells.forEach((m, i) => shells.setMatrixAt(i, m));
+    const backs = new THREE.InstancedMesh(backGeo, mats.benchSeat, seatBacks.length);
+    seatBacks.forEach((m, i) => backs.setMatrixAt(i, m));
+    // 梁と脚は同じ配列に交互に入っている（梁, 脚, 脚）
+    const beams = benchMetal.filter((_, i) => i % 3 === 0);
+    const legs = benchMetal.filter((_, i) => i % 3 !== 0);
+    const beam = new THREE.InstancedMesh(new RoundedBoxGeometry(2.3, 0.06, 0.08, 2, 0.02), mats.benchLeg, beams.length);
+    beams.forEach((m, i) => beam.setMatrixAt(i, m));
+    const leg = new THREE.InstancedMesh(new RoundedBoxGeometry(0.06, 0.42, 0.32, 2, 0.02), mats.benchLeg, legs.length);
+    legs.forEach((m, i) => leg.setMatrixAt(i, m));
+    scene.add(shells, backs, beam, leg);
+  }
 
   // ---- 記載台（しゃがむと隠れられる） ----
-  const deskMat = new THREE.MeshLambertMaterial({ color: 0xd8d2c2 });
+  const deskMat = new THREE.MeshLambertMaterial({ map: T.woodTexture(1, 1, [214, 204, 184]) });
+  ROUND.set(deskMat, [0.02, 1.2]);
   function writingDesk(cx, cz, w, d) {
     box(cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2, 0, 1.0, mats.deskBody, { hide: true });
     mesh(boxGeo, deskMat, cx, 1.03, cz, w + 0.1, 0.05, d + 0.1);
@@ -288,20 +361,47 @@ export function buildFloor(scene) {
   writingDesk(11, -6.2, 2.0, 0.8);
   writingDesk(-3.5, 8.6, 0.8, 1.8);
 
-  // ---- 観葉植物 ----
+  // ---- 観葉植物（鉢＋放射状の葉） ----
+  const leafGeo = new THREE.SphereGeometry(1, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  leafGeo.scale(0.09, 0.03, 0.42);
+  leafGeo.translate(0, 0, 0.36);
+  const potGeo = new THREE.CylinderGeometry(0.27, 0.2, 0.5, 18);
+  const soilGeo = new THREE.CircleGeometry(0.25, 16);
+  const soilMat = new THREE.MeshLambertMaterial({ color: 0x3a2e24 });
+  const stemMat = new THREE.MeshLambertMaterial({ color: 0x5a6a3a });
+  const leafMats = [mats.leaf, new THREE.MeshLambertMaterial({ color: 0x5a7d48, side: THREE.DoubleSide }), new THREE.MeshLambertMaterial({ color: 0x3a5a33, side: THREE.DoubleSide })];
+  const leafList = [];
   [[-19.2, 11.2], [2.6, 11.4], [-19.2, -7.6], [15.1, 4.7], [-2.6, 11.4]].forEach(([x, z]) => {
-    box(x - 0.28, x + 0.28, z - 0.28, z + 0.28, 0, 0.5, mats.pot, { occlude: false });
-    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), mats.leaf);
-    leaf.position.set(x, 1.1, z);
-    leaf.scale.set(1, 1.3, 1);
-    scene.add(leaf);
+    colliders.push({ minX: x - 0.28, maxX: x + 0.28, minZ: z - 0.28, maxZ: z + 0.28, minY: 0, maxY: 0.5, occlude: false });
+    ao(x - 0.27, x + 0.27, z - 0.27, z + 0.27, 0.2, 0.9);
+    mesh(potGeo, mats.pot, x, 0.25, z);
+    const soil = mesh(soilGeo, soilMat, x, 0.47, z);
+    soil.rotation.x = -Math.PI / 2;
+    soil.updateMatrix();
+    mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.7, 6), stemMat, x, 0.8, z);
+    for (let i = 0; i < 22; i++) {
+      const y = 0.75 + Math.random() * 0.75;
+      const yaw = Math.random() * Math.PI * 2;
+      const pitch = -0.2 + (y - 0.75) * -0.5 + Math.random() * 0.5;
+      const m = new THREE.Matrix4().compose(
+        new THREE.Vector3(x, y, z),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ')),
+        new THREE.Vector3(1, 1, 0.7 + Math.random() * 0.6),
+      );
+      leafList.push([m, i % 3]);
+    }
+  });
+  leafMats.forEach((lm, k) => {
+    const list = leafList.filter(([, j]) => j === k);
+    const im = new THREE.InstancedMesh(leafGeo, lm, list.length);
+    list.forEach(([m], i) => im.setMatrixAt(i, m));
+    scene.add(im);
   });
 
   // ---- 整理券発券機 ----
   const tm = new THREE.Group();
   tm.position.set(-5.5, 0, 10.9);
-  const tmBody = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: 0xe6e3da }));
-  tmBody.scale.set(0.6, 1.35, 0.5);
+  const tmBody = new THREE.Mesh(new RoundedBoxGeometry(0.6, 1.35, 0.5, 3, 0.06), new THREE.MeshPhongMaterial({ color: 0xe9e6de, shininess: 40 }));
   tmBody.position.y = 0.675;
   tm.add(tmBody);
   const tmScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.3), new THREE.MeshBasicMaterial({ map: T.textTexture(['整理券', '発券機'], { w: 256, h: 192, bg: '#1d6a4f', fg: '#fff', size: 56 }) }));
@@ -318,6 +418,7 @@ export function buildFloor(scene) {
   tm.add(tmSlot);
   scene.add(tm);
   colliders.push({ minX: -5.8, maxX: -5.2, minZ: 10.65, maxZ: 11.15, minY: 0, maxY: 1.35, occlude: true });
+  ao(-5.8, -5.2, 10.65, 11.15, 0.2, 0.9);
   interactPoints.ticket = new THREE.Vector3(-5.5, 1.0, 10.6);
   const tmStand = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: T.textTexture('まず整理券をお取りください', { w: 512, h: 128, bg: '#fffbe0', fg: '#333', size: 38 }) }));
   tmStand.position.set(-5.5, 1.75, 11.0);
@@ -367,26 +468,48 @@ export function buildFloor(scene) {
   scene.add(clock2);
 
   // ---- 照明 ----
-  const hemi = new THREE.HemisphereLight(0xf2f5ff, 0x77736a, 2.2);
+  const hemi = new THREE.HemisphereLight(0xeef3ff, 0x6c6a62, 2.1);
   scene.add(hemi);
-  const panelGeo = new THREE.BoxGeometry(1.3, 0.04, 0.35);
+  const diffuser = T.diffuserTexture();
+  diffuser.rotation = Math.PI / 2;
+  diffuser.center.set(0.5, 0.5);
+  mats.lightPanel.map = diffuser;
+  const panelGeo = new THREE.PlaneGeometry(1.2, 0.3);
+  panelGeo.rotateX(Math.PI / 2);
+  const frameGeo = new RoundedBoxGeometry(1.32, 0.06, 0.42, 2, 0.02);
+  const frameMat = new THREE.MeshLambertMaterial({ color: 0xe4e4e0, emissive: 0x404040 });
   const lightPositions = [];
   for (let x = -16; x <= 16; x += 4) for (let z = -10; z <= 10; z += 4) lightPositions.push([x, z]);
   const flickerIdx = new Set([7, 22, 31, 40]);
   const normal = lightPositions.filter((_, i) => !flickerIdx.has(i));
   const inst = new THREE.InstancedMesh(panelGeo, mats.lightPanel, normal.length);
+  const frames = new THREE.InstancedMesh(frameGeo, frameMat, lightPositions.length);
   const mtx = new THREE.Matrix4();
   normal.forEach(([x, z], i) => {
-    mtx.makeTranslation(x, CEIL - 0.03, z);
+    mtx.makeTranslation(x, CEIL - 0.061, z);
     inst.setMatrixAt(i, mtx);
   });
-  scene.add(inst);
+  lightPositions.forEach(([x, z], i) => {
+    mtx.makeTranslation(x, CEIL - 0.03, z);
+    frames.setMatrixAt(i, mtx);
+  });
+  scene.add(inst, frames);
+  // 床に映る光だまり（磨かれた床の照り返し）
+  const glowQuads = lightPositions.map(([x, z]) => {
+    const g = new THREE.PlaneGeometry(2.4, 1.0);
+    g.rotateX(-Math.PI / 2);
+    g.translate(x, 0.006, z);
+    return g;
+  });
+  const glow = new THREE.Mesh(mergeGeometries(glowQuads), new THREE.MeshBasicMaterial({ map: T.glowTexture(), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.renderOrder = 1;
+  scene.add(glow);
   const points = [];
   [...flickerIdx].forEach((i) => {
     const [x, z] = lightPositions[i];
-    const mat = new THREE.MeshBasicMaterial({ color: 0xf4f8ff });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xf4f8ff, map: diffuser });
     const m = new THREE.Mesh(panelGeo, mat);
-    m.position.set(x, CEIL - 0.03, z);
+    m.position.set(x, CEIL - 0.061, z);
     scene.add(m);
     flickers.push({ mesh: m, mat, phase: Math.random() * 100, light: null, x, z });
   });
@@ -399,7 +522,23 @@ export function buildFloor(scene) {
     points.push(l);
   });
 
-  scene.fog = new THREE.Fog(0x2b2d2c, 12, 40);
+  // 接地の陰を1枚のメッシュにまとめる
+  {
+    const geos = aoRects.map(([x0, x1, z0, z1, k]) => {
+      const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
+      g.rotateX(-Math.PI / 2);
+      g.translate((x0 + x1) / 2, 0.004, (z0 + z1) / 2);
+      const col = new Float32Array(g.attributes.position.count * 4).fill(1);
+      for (let i = 0; i < g.attributes.position.count; i++) col[i * 4 + 3] = k;
+      g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+      return g;
+    });
+    const aoMesh = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ map: T.softRectTexture(), transparent: true, opacity: 0.5, depthWrite: false, vertexColors: true }));
+    aoMesh.renderOrder = 1;
+    scene.add(aoMesh);
+  }
+
+  scene.fog = new THREE.Fog(0x2b2d2c, 14, 42);
   scene.background = new THREE.Color(0x101112);
 
   return {

@@ -19,6 +19,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPre
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.25 : 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 60);
@@ -254,4 +256,4 @@ loop();
 
 export const ctx = { getStalker: () => stalker, scene, camera, player, world, input, ui, audio, staff, game, hooks, stalkerSeat, setState: (s) => (state = s), getState: () => state, setExtraLookables: (l) => (extraLookables = l) };
 // デバッグ用
-window.__game = { ...ctx, startGame };
+window.__game = { ...ctx, startGame, renderer };

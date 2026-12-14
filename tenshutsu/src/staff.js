@@ -16,19 +16,19 @@ export class StaffManager {
     const names = [...SURNAMES].sort(() => Math.random() - 0.5);
     let ni = 0;
     Object.values(WINDOWS).forEach((w) => {
-      this.add({ pos: w.seat, yaw: w.seatYaw, dept: w.name, name: names[ni++], windowNo: w.no, reading: false });
+      this.add({ pos: w.seat, yaw: w.seatYaw, dept: w.name, name: names[ni++], windowNo: w.no, reading: false, longHair: w.no % 2 === 1 });
     });
     BACK_SEATS.forEach((s, i) => {
       if (i === reservedBackSeat) return;
       // 一人だけ、普通の職員も書類で顔を隠して読んでいる（見分けにくくするため）
-      this.add({ pos: s.pos, yaw: s.yaw, dept: s.dept, name: names[ni++], reading: this.list.filter((n) => n.reading).length === 0 && Math.random() < 0.7 });
+      this.add({ pos: s.pos, yaw: s.yaw, dept: s.dept, name: names[ni++], longHair: i % 2 === 0, reading: this.list.filter((n) => n.reading).length === 0 && Math.random() < 0.7 });
     });
   }
 
-  add({ pos, yaw, dept, name, windowNo = null, reading = false }) {
+  add({ pos, yaw, dept, name, windowNo = null, reading = false, longHair = false }) {
     const tex = nameTagTexture(dept, name);
-    const h = createHumanoid({ nameTex: tex, chair: true, faceMode: reading ? 'reading' : 'normal', faceTex: this.faceOpen });
-    h.faceMat = h.face.material = new THREE.MeshBasicMaterial({ map: this.faceOpen, alphaTest: 0.5 });
+    const h = createHumanoid({ nameTex: tex, chair: true, faceMode: reading ? 'reading' : 'normal', faceTex: this.faceOpen, longHair });
+    
     setSeated(h);
     h.root.position.set(pos[0], 0, pos[1]);
     h.root.rotation.y = yaw;
@@ -69,8 +69,8 @@ export class StaffManager {
         }
       }
       // 事務作業の小さな動き
-      n.h.arms[0].rotation.x = -0.75 + Math.sin(t * 7 + n.phase) * 0.03;
-      n.h.arms[1].rotation.x = -0.75 + Math.cos(t * 6 + n.phase) * 0.03;
+      n.h.arms[0].rotation.x = -0.35 + Math.sin(t * 7 + n.phase) * 0.03;
+      n.h.arms[1].rotation.x = -0.35 + Math.cos(t * 6 + n.phase) * 0.03;
       n.h.torso.rotation.x = 0.05 + Math.sin(t * 0.8 + n.phase) * 0.01;
     }
   }
