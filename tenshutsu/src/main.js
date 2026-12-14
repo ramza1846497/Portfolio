@@ -115,13 +115,17 @@ function lookables() {
 let state = 'title';
 let paused = false;
 const nameInput = $('name-input');
-nameInput.value = localStorage.getItem('tenshutsu-name') || '';
+try {
+  nameInput.value = localStorage.getItem('tenshutsu-name') || '';
+} catch (e) { /* 使えない環境 */ }
 
 function startGame() {
   if (state !== 'title') return;
   let name = nameInput.value.trim().replace(/\s+/g, ' ');
   if (!name) name = '山田 太郎';
-  localStorage.setItem('tenshutsu-name', name);
+  try {
+    localStorage.setItem('tenshutsu-name', name);
+  } catch (e) { /* 使えない環境 */ }
   state = 'play';
   audio.init();
   $('title').classList.add('hidden');

@@ -41,6 +41,19 @@ export class Input {
       this.lookDX += e.movementX * this.sensitivity;
       this.lookDY += e.movementY * this.sensitivity;
     });
+    // ポインターロックが使えない環境向け：ドラッグで視点移動
+    let drag = null;
+    canvas.addEventListener('mousedown', (e) => {
+      if (!this.locked) drag = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('mouseup', () => (drag = null));
+    window.addEventListener('mousemove', (e) => {
+      if (!drag || this.locked || !this.enabled || isTouch) return;
+      this.lookDX += (e.clientX - drag.x) * this.sensitivity * 1.4;
+      this.lookDY += (e.clientY - drag.y) * this.sensitivity * 1.4;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+    });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.canvas;
       if (this.onLockChange) this.onLockChange(this.locked);
