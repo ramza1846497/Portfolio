@@ -205,3 +205,27 @@ h2 { font-size: 32px; letter-spacing: 6px; font-weight: normal; font-family: "Hi
   .howto p { margin: 4px 0; }
   body.touch #subtitles { bottom: 38%; font-size: 15px; }
 }
+
+/* ===== 読みやすさ対策：本文はドットフォントをやめ、太めのゴシック＋暗い下地にする ===== */
+body, .screen, #hud, #subtitles, #prompt, .tbtn, .btn, #name-input {
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+}
+#hud { text-shadow: 0 1px 2px #000, 0 0 3px #000; font-weight: 600; }
+#hud-left { background: rgba(0, 0, 0, 0.55); padding: 6px 10px; font-size: 15px; }
+#docs-title, #objective { font-size: 13px; }
+#objective { color: #f2dc8e; }
+/* 時計と整理券番号だけドットフォントを残す */
+#hud-time, #ticket-no, .title-small, .title-roman { font-family: "DotGothic16", monospace; }
+#prompt { top: calc(50% + 22px); z-index: 5; font-size: 17px; font-weight: 600; background: rgba(0, 0, 0, 0.85); padding: 6px 16px; }
+#prompt.warn { color: #ff8a78; border-color: rgba(255, 90, 60, 0.85); }
+#subtitles { font-size: 21px; font-weight: 600; letter-spacing: 0.5px; }
+#subtitles .line { display: table; background: rgba(0, 0, 0, 0.6); padding: 2px 12px; margin: 3px auto; }
+#status-tags { font-weight: 600; font-size: 14px; }
+.howto, .title-sub { font-weight: 500; }
+@media (max-width: 700px), (max-height: 500px) {
+  #hud-left { font-size: 13px; }
+  #prompt { font-size: 15px; }
+}
+@media (max-height: 500px) {
+  body.touch #subtitles { font-size: 16px; }
+}

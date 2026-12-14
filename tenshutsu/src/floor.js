@@ -447,6 +447,7 @@ export function buildFloor(scene) {
   // 中央の大きな案内板
   const dirCanvas = T.makeCanvas(1024, 256);
   const dirTex = T.toTex(dirCanvas);
+  dirTex.userData.crisp = true;
   const dir = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.9, 0.06), [mats.metal, mats.metal, mats.metal, mats.metal, new THREE.MeshBasicMaterial({ map: dirTex }), new THREE.MeshBasicMaterial({ map: dirTex })]);
   dir.position.set(-4, 2.7, 0.8);
   scene.add(dir);
@@ -458,6 +459,7 @@ export function buildFloor(scene) {
   // ---- 壁掛け時計 ----
   const clockCanvas = T.makeCanvas(256, 256);
   const clockTex = T.toTex(clockCanvas);
+  clockTex.userData.crisp = true;
   T.drawClockFace(clockCanvas, 16, 45);
   const clock = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), new THREE.MeshBasicMaterial({ map: clockTex }));
   clock.position.set(-6.4, 2.35, BOUNDS.minZ + 0.02);

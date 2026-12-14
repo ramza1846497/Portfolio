@@ -151,7 +151,11 @@ export class Game {
     list.push({ id: 'ticket', pos: ip.ticket, range: 2.0, label: this.ticket ? '整理券（取得済み）' : '整理券を取る' });
     for (const no of [1, 2, 3, 4]) {
       const w = WINDOWS[no];
-      list.push({ id: 'window' + no, pos: ip['window' + no], range: 2.3, label: `${no}番窓口 ${this.signName(no)}で手続きする` });
+      const odd = this.anomaly && this.anomaly.isAnomalous(no);
+      list.push({
+        id: 'window' + no, pos: ip['window' + no], range: 2.3, warn: odd,
+        label: odd ? `${no}番窓口「${this.signName(no)}」……案内板の様子がおかしい` : `${no}番窓口 ${this.signName(no)}で手続きする`,
+      });
     }
     list.push({ id: 'shutter', pos: ip.shutter, range: 2.6, label: 'シャッターを調べる' });
     this.world.benches.forEach((b, i) => list.push({ id: 'bench' + i, pos: b.center, range: 1.9, label: '座って順番を待つ' }));

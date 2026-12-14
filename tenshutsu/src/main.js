@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildFloor, PLAYER_SPAWN, BACK_SEATS } from './floor.js';
+import { buildFloor, PLAYER_SPAWN, BACK_SEATS, WINDOWS } from './floor.js';
 import { Input, isTouch } from './input.js';
 import { Player } from './player.js';
 import { UI } from './ui.js';
@@ -117,6 +117,19 @@ function findLook() {
 }
 
 let extraLookables = [];
+// 案内板は見るだけで文字がHUDに出る（低解像度でも読めるように）
+function signLookables() {
+  const list = [1, 2, 3, 4].map((no) => {
+    const w = WINDOWS[no];
+    const p = new THREE.Vector3(w.sign[0], w.sign[1], w.sign[2]);
+    return { pos: () => p, range: 16, text: () => `案内板「${no} ${game.signName(no)}」`, warn: () => anomaly && anomaly.isAnomalous(no) };
+  });
+  const d = world.signs.directory.mesh;
+  const dp = new THREE.Vector3();
+  d.getWorldPosition(dp);
+  list.push({ pos: () => dp, range: 12, text: () => 'フロア案内 ' + [1, 2, 3, 4].map((n) => `${n} ${game.signName(n)}`).join(' ／ '), warn: () => anomaly && [1, 2, 3, 4].some((n) => anomaly.isAnomalous(n)) });
+  return list;
+}
 let stalker = null;
 let anomaly = null;
 function lookables() {
@@ -149,9 +162,9 @@ function startGame() {
   stalker = new Stalker({ scene, world, game, player, audio, ui, camera, seatIndex: stalkerSeat, playerName: name });
   retroify(scene);
   game.stalker = stalker;
-  anomaly = new AnomalySys({ world, game, audio, player });
+  anomaly = new AnomalySys({ world, game, audio, player, staff });
   game.anomaly = anomaly;
-  extraLookables = stalker.lookables();
+  extraLookables = stalker.lookables().concat(signLookables());
   game.start(name);
   if (hooks.onStart) hooks.onStart(name);
 }
@@ -238,11 +251,11 @@ function loop() {
         if (player.seated) player.stand();
         else if (focus) game.interact(focus.id);
       }
-      if (focus && game.busy <= 0) ui.prompt(`${isTouch ? '' : '[E] '}${focus.label}`);
+      if (focus && game.busy <= 0) ui.prompt(`${isTouch ? '' : '[E] '}${focus.label}`, !!focus.warn);
       else if (player.seated) ui.prompt(`${isTouch ? '' : '[E] '}立ち上がる`);
       else {
         const look = findLook();
-        ui.prompt(look ? look.text() : '');
+        ui.prompt(look ? look.text() : '', !!(look && look.warn && look.warn()));
       }
     } else ui.prompt('');
     game.update(dt);

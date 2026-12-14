@@ -10,7 +10,8 @@ const VARIANTS = {
 };
 
 export class AnomalySys {
-  constructor({ world, game, audio, player }) {
+  constructor({ world, game, audio, player, staff }) {
+    this.staff = staff;
     this.world = world;
     this.game = game;
     this.audio = audio;
@@ -35,8 +36,8 @@ export class AnomalySys {
     drawSign(s.canvas, {
       number: no,
       label: this.names[no],
-      // 色はほんの少しだけ違う
-      bg: odd ? '#1d4a86' : '#1f4f8a',
+      // 異変中は案内板が赤黒く変わる（遠目にも分かるように）
+      bg: odd ? '#6a0f0c' : '#1f4f8a',
     });
     s.tex.needsUpdate = true;
     const d = this.world.signs.directory;
@@ -48,8 +49,9 @@ export class AnomalySys {
     const v = VARIANTS[no];
     // 「お迎え課」はたまにだけ
     this.names[no] = Math.random() < 0.25 ? v[1] : v[0];
-    this.active[no] = 13 + Math.random() * 9;
+    this.active[no] = 10 + Math.random() * 6;
     this.redraw(no);
+    this.setClerk(no, false);
     const w = WINDOWS[no];
     const pan = this.game.panOf({ x: w.sign[0], z: w.sign[2] });
     const d = Math.hypot(this.player.pos.x - w.sign[0], this.player.pos.z - w.sign[2]);
@@ -61,6 +63,13 @@ export class AnomalySys {
     this.active[no] = 0;
     this.names[no] = WINDOWS[no].name;
     this.redraw(no);
+    this.setClerk(no, true);
+  }
+
+  // 異変中はその窓口の職員が席から消える
+  setClerk(no, visible) {
+    const n = this.staff && this.staff.byWindow(no);
+    if (n) n.h.root.visible = visible;
   }
 
   onTarai(no) {
@@ -82,9 +91,12 @@ export class AnomalySys {
       // 自分が呼ばれている窓口が狙われやすい
       const call = this.game.myCall;
       let no;
-      if (call && !call.pending && Math.random() < 0.5) no = call.window;
+      if (call && !call.pending && Math.random() < 0.3) no = call.window;
       else no = 1 + Math.floor(Math.random() * 4);
-      if (!this.isAnomalous(no)) this.trigger(no);
+      // 窓口の目の前にいるときは変化させない（気づけないまま手続きして飛ばされるのを防ぐ）
+      const st = WINDOWS[no].stand;
+      const near = Math.hypot(this.player.pos.x - st[0], this.player.pos.z - st[1]) < 4.5;
+      if (!near && !this.isAnomalous(no)) this.trigger(no);
       // 時間が進むほど頻度が上がる
       this.next = Math.max(12, 30 - this.game.min * 0.5) + Math.random() * 10;
     }

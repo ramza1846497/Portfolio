@@ -295,7 +295,7 @@ export function signTexture(opts, w = 512, h = 128) {
   const c = canvas(w, h);
   drawSign(c, opts);
   const t = toTex(c);
-  t.userData = { canvas: c };
+  t.userData = { canvas: c, crisp: true };
   return t;
 }
 
@@ -315,7 +315,7 @@ export function textTexture(lines, { w = 512, h = 128, bg = '#ffffff', fg = '#22
   const lh = h / arr.length;
   arr.forEach((l, i) => g.fillText(l, align === 'center' ? w / 2 : 16, lh * i + lh / 2));
   const t = toTex(c);
-  t.userData = { canvas: c };
+  t.userData = { canvas: c, crisp: true };
   return t;
 }
 
@@ -496,7 +496,7 @@ export function nameTagTexture(dept, name, { id = false } = {}) {
   const c = canvas(128, id ? 160 : 64);
   drawNameTag(c, dept, name, { id });
   const t = toTex(c);
-  t.userData = { canvas: c };
+  t.userData = { canvas: c, crisp: true };
   return t;
 }
 

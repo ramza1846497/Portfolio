@@ -57,8 +57,9 @@ export class UI {
     $('status-tags').innerHTML = tags.map((t) => `<span>${esc(t)}</span>`).join('');
   }
 
-  prompt(text) {
+  prompt(text, warn = false) {
     if (text) this.promptEl.textContent = text;
+    this.promptEl.classList.toggle('warn', warn);
     this.promptEl.classList.toggle('show', !!text);
   }
 
