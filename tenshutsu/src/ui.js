@@ -84,7 +84,7 @@ export class UI {
     const key = `${h}:${Math.floor(m)}`;
     if (key === this.lastClockKey) return;
     this.lastClockKey = key;
-    drawClockFace(this.clockCanvas, h, m, { bg: 'rgba(240,238,232,0.92)', rim: '#222' });
+    drawClockFace(this.clockCanvas, h, m, { bg: '#d9d1bf', rim: '#120c0a' });
     this.timeEl.textContent = `${h}:${String(Math.floor(m)).padStart(2, '0')}`;
     this.timeEl.classList.toggle('late', !!late);
   }

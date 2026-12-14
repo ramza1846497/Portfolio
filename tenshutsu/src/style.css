@@ -1,7 +1,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: #000; color: #eee;
-  font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+  font-family: "DotGothic16", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
   user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: none;
 }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
@@ -138,3 +138,70 @@ h2 { font-size: 32px; letter-spacing: 6px; font-weight: normal; font-family: "Hi
   color: #f1ece2; text-shadow: 0 0 18px #000, 0 0 4px #000; animation: caughtIn 1.6s ease-out;
 }
 @keyframes caughtIn { from { opacity: 0; letter-spacing: 30px; } }
+
+/* ===== PS1風の見た目 ===== */
+#game { image-rendering: pixelated; }
+#vignette { display: none; }
+#hud { text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+#hud-left { background: none; border-left: none; padding: 4px 6px; letter-spacing: 1px; }
+#ticket { color: #f0e6d0; }
+#ticket-no { color: #ff5a3a; }
+#docs-title { color: #8fb8a8; }
+#docs-list li::before { content: "■ "; color: #c33; font-size: 10px; }
+#objective { color: #e8d48a; border-top: 1px dashed rgba(255,255,255,0.25); }
+#hud-clock { image-rendering: pixelated; filter: drop-shadow(2px 2px 0 #000); }
+#hud-time { font-size: 15px; letter-spacing: 2px; }
+#hud-time.late { color: #ff4a3a; }
+#crosshair { background: rgba(255,240,220,0.7); border-radius: 0; width: 3px; height: 3px; }
+#prompt { background: rgba(0,0,0,0.75); border: 1px solid rgba(255,255,255,0.35); border-radius: 0; letter-spacing: 1px; }
+#subtitles { font-size: 20px; letter-spacing: 1px; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+#subtitles .line.pa { color: #a8f0d8; }
+#subtitles .line.pa::before { color: #5fa890; }
+#subtitles .line.stalker { color: #ff7a6a; font-style: normal; }
+#status-tags span { background: rgba(0,0,0,0.75); border: 1px solid rgba(255,90,60,0.6); border-radius: 0; color: #ffd8c8; }
+.tbtn { border-radius: 4px; background: rgba(10,14,14,0.6); font-family: inherit; }
+#stick { border-radius: 8px; }
+#stick-knob { border-radius: 4px; }
+
+/* タイトル：背景に庁舎を映したまま、左に縦書きの題字 */
+#title { background: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 45%, rgba(0,0,0,0.65) 100%); justify-content: space-between; padding: 0 6vw; }
+.title-mark { display: flex; align-items: flex-start; gap: 10px; }
+.title-mark h1 {
+  writing-mode: vertical-rl; font-family: "Yuji Syuku", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: normal;
+  font-size: clamp(64px, 16vh, 150px); letter-spacing: 0.25em; margin: 0; color: #f3ece0;
+  text-shadow: 3px 3px 0 #7a0f0a, 0 0 18px rgba(255,60,40,0.35);
+}
+.title-roman { writing-mode: vertical-rl; font-size: 13px; letter-spacing: 6px; color: #c9473a; margin-top: 10px; }
+#title .title-inner { text-align: left; margin: 0; max-width: 420px; }
+.title-small { color: #8fb8a8; letter-spacing: 2px; }
+.title-sub { color: #e8d48a; margin: 6px 0 20px; }
+#name-input { margin: 8px 0 0; text-align: left; background: #0d1312; color: #f0e6d0; border: 1px solid #6a8c80; font-family: inherit; }
+.btn { background: #5c0f0a; border: 1px solid #e0533f; border-radius: 0; font-family: inherit; letter-spacing: 4px; }
+.btn:hover { background: #7a1a12; }
+.howto { color: #a9b5af; }
+.dim { color: #c9473a; }
+.screen { font-family: inherit; }
+#result { background: rgba(0,0,0,0.9); }
+#result h2, h2 { font-family: "Yuji Syuku", "Hiragino Mincho ProN", serif; color: #f0e6d0; text-shadow: 3px 3px 0 #7a0f0a; }
+#result.clear { background: rgba(8,16,14,0.92); color: #e8f0e8; }
+#result.clear p { color: #b8d8c8; }
+#result.clear h2 { text-shadow: 3px 3px 0 #0f4a3a; }
+#caught-text { font-family: "Yuji Syuku", serif; color: #f3ece0; text-shadow: 3px 3px 0 #7a0f0a, 0 0 20px #000; }
+#doc-paper { image-rendering: auto; }
+
+@media (max-width: 700px), (max-height: 500px) {
+  #title { padding: 0 4vw; gap: 12px; }
+  .title-mark h1 { font-size: clamp(48px, 22vh, 90px); }
+}
+@media (max-width: 560px) {
+  #title { flex-direction: column; justify-content: center; align-items: flex-start; }
+  .title-mark h1 { writing-mode: horizontal-tb; font-size: 56px; letter-spacing: 0.2em; }
+  .title-roman { writing-mode: horizontal-tb; margin: 0; }
+  .title-mark { flex-direction: column; }
+}
+@media (max-height: 500px) {
+  .title-sub { margin: 2px 0 8px; }
+  .howto { margin-top: 8px; line-height: 1.5; }
+  .howto p { margin: 4px 0; }
+  body.touch #subtitles { bottom: 38%; font-size: 15px; }
+}

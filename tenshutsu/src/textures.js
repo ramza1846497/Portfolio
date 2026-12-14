@@ -227,19 +227,26 @@ export function shutterTexture() {
   return toTex(c, 4, 3);
 }
 
-// 窓（外は真っ暗）
+// 窓（外は暗く、遠くの街灯のオレンジがにじむ）
 export function windowTexture() {
   const c = canvas(128, 128);
   const g = c.getContext('2d');
-  g.fillStyle = '#05070a';
+  g.fillStyle = '#04060a';
   g.fillRect(0, 0, 128, 128);
-  const grd = g.createLinearGradient(0, 0, 128, 128);
-  grd.addColorStop(0, 'rgba(120,140,160,0.10)');
-  grd.addColorStop(0.5, 'rgba(120,140,160,0.0)');
-  grd.addColorStop(1, 'rgba(120,140,160,0.06)');
+  const grd = g.createRadialGradient(92, 40, 2, 92, 40, 60);
+  grd.addColorStop(0, 'rgba(255,170,70,0.9)');
+  grd.addColorStop(0.15, 'rgba(255,120,40,0.35)');
+  grd.addColorStop(1, 'rgba(255,90,30,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, 128, 128);
-  g.fillStyle = '#6f7378';
+  // 木々のシルエット
+  g.fillStyle = 'rgba(0,0,0,0.85)';
+  for (let i = 0; i < 40; i++) {
+    g.beginPath();
+    g.arc(Math.random() * 128, 70 + Math.random() * 60, 6 + Math.random() * 14, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = '#3a3e42';
   g.fillRect(0, 0, 128, 6);
   g.fillRect(0, 122, 128, 6);
   g.fillRect(0, 0, 6, 128);

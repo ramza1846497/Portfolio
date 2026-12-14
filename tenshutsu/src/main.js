@@ -9,24 +9,26 @@ import { Game } from './game.js';
 import { drawClockFace } from './textures.js';
 import { Stalker } from './stalker.js';
 import { AnomalySys } from './anomaly.js';
+import { RetroPipeline, retroify } from './retro.js';
 
 const $ = (id) => document.getElementById(id);
 if (isTouch) document.body.classList.add('touch');
 
 // ---- レンダラ ----
 const canvas = $('game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.25 : 1.5));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.92;
+renderer.toneMapping = THREE.NoToneMapping;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 60);
 scene.add(camera);
 
 const world = buildFloor(scene);
+const retro = new RetroPipeline(renderer);
+retro.setSize(window.innerWidth, window.innerHeight);
 const input = new Input(canvas);
 const player = new Player(camera, world.colliders);
 player.reset(PLAYER_SPAWN.x, PLAYER_SPAWN.z, PLAYER_SPAWN.yaw);
@@ -41,17 +43,18 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  retro.setSize(window.innerWidth, window.innerHeight);
 });
 
 // ---- 蛍光灯の点滅・消灯 ----
+const tmpC = new THREE.Color();
 function updateLights(t, dt) {
   if (world.lightsOut) {
-    world.hemi.intensity += (0.05 - world.hemi.intensity) * Math.min(1, dt * 3);
-    world.mats.lightPanel.color.setScalar(0.08);
-    world.ceilMat.emissive.multiplyScalar(1 - Math.min(1, dt * 3));
-    scene.fog.color.multiplyScalar(1 - Math.min(1, dt * 2));
+    world.hemi.intensity += (0.15 - world.hemi.intensity) * Math.min(1, dt * 3);
     for (const f of world.flickers) {
-      f.mat.color.setScalar(0.08);
+      // 閉庁：赤い消火栓灯と非常口だけが残る
+      if (f.type === 'pulse' || f.type === 'steady') continue;
+      f.mat.color.setScalar(0.05);
       if (f.light) f.light.intensity = 0;
     }
     return;
@@ -59,11 +62,18 @@ function updateLights(t, dt) {
   // 異変化の瞬間や追跡中は点滅が激しくなる
   const agitated = (anomaly && anomaly.flash > 0) || (stalker && stalker.state === 'chase');
   for (const f of world.flickers) {
-    const s = t + f.phase;
-    const burst = agitated || Math.sin(s * 0.7) > 0.86;
-    const on = burst ? Math.random() > 0.45 : Math.random() > 0.01;
-    f.mat.color.setScalar(on ? 0.96 : 0.15);
-    if (f.light) f.light.intensity = on ? 6 : 0.4;
+    if (f.type === 'fluo') {
+      const s = t * 0.7 + f.phase;
+      const burst = (agitated && f.flick > 0.1) || Math.sin(s) > 1 - f.flick * 0.3;
+      const on = burst ? Math.random() > 0.5 : Math.random() > 0.004;
+      const k = on ? 1 : 0.06;
+      f.mat.color.copy(f.color).multiplyScalar(k);
+      f.light.intensity = f.base * (on ? 1 : 0.03);
+    } else if (f.type === 'pulse') {
+      const k = 0.75 + 0.25 * Math.sin(t * 2.2 + f.phase);
+      f.mat.color.copy(f.color).multiplyScalar(0.6 + 0.4 * k);
+      f.light.intensity = f.base * k;
+    }
   }
 }
 
@@ -137,6 +147,7 @@ function startGame() {
   input.requestLock();
   player.reset(PLAYER_SPAWN.x, PLAYER_SPAWN.z, PLAYER_SPAWN.yaw);
   stalker = new Stalker({ scene, world, game, player, audio, ui, camera, seatIndex: stalkerSeat, playerName: name });
+  retroify(scene);
   game.stalker = stalker;
   anomaly = new AnomalySys({ world, game, audio, player });
   game.anomaly = anomaly;
@@ -241,17 +252,24 @@ function loop() {
     updateWallClock();
     $('btn-crouch').classList.toggle('on', player.crouching);
   } else if (state === 'title') {
-    camera.position.set(0, 1.6, 9);
-    camera.rotation.set(-0.05, Math.sin(t * 0.08) * 0.6, 0, 'YXZ');
+    // タイトル：赤い消火栓灯のほうへゆっくり視線を流す
+    camera.position.set(-6.5, 1.55, 7.5);
+    camera.rotation.set(-0.04, 0.75 + Math.sin(t * 0.07) * 0.45, 0, 'YXZ');
   } else if (state === 'caught') {
     if (stalker) stalker.update(dt, t);
   } else if (state === 'end') {
     if (hooks.update) hooks.update(dt, t);
   }
   input.clearFrame();
-  renderer.render(scene, camera);
+  // 追跡中は画面が赤く焼け、異変や捕獲の瞬間はノイズが走る
+  const chase = stalker && (stalker.state === 'chase' || state === 'caught') ? 1 : 0;
+  retro.uniforms.uRed.value += (chase - retro.uniforms.uRed.value) * Math.min(1, dt * 2);
+  const noise = Math.max(anomaly ? anomaly.flash * 1.6 : 0, state === 'caught' ? 0.22 : 0, game.phase === 'over' ? 0.3 : 0);
+  retro.uniforms.uNoise.value += (noise - retro.uniforms.uNoise.value) * Math.min(1, dt * 6);
+  retro.render(scene, camera, t);
 }
 updateWallClock();
+retroify(scene);
 loop();
 
 export const ctx = { getStalker: () => stalker, scene, camera, player, world, input, ui, audio, staff, game, hooks, stalkerSeat, setState: (s) => (state = s), getState: () => state, setExtraLookables: (l) => (extraLookables = l) };

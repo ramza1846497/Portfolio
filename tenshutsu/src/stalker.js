@@ -49,6 +49,9 @@ export class Stalker {
     scene.add(this.chair);
 
     this.pos = h.root.position;
+    // 捕まった瞬間だけ顔を照らす灯り
+    this.catchLight = new THREE.PointLight(0xffe8d0, 0, 3, 1.4);
+    scene.add(this.catchLight);
     this.yaw = seat.yaw;
     this.state = 'lurk';
     this.stateT = 0;
@@ -469,6 +472,9 @@ export class Stalker {
     // カメラを顔へ
     const cam = this.camera;
     const head = this.headPos;
+    this.catchLight.position.copy(head).lerp(cam.position, 0.55);
+    this.catchLight.position.y += 0.25;
+    this.catchLight.intensity = t > 0.9 ? (Math.random() < 0.06 ? 0.3 : 3.2) : 0;
     const look = new THREE.Matrix4().lookAt(cam.position, head, new THREE.Vector3(0, 1, 0));
     const q = new THREE.Quaternion().setFromRotationMatrix(look);
     cam.quaternion.slerp(q, Math.min(1, dt * 5));

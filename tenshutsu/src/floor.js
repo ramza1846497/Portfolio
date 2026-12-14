@@ -126,7 +126,7 @@ export function buildFloor(scene) {
   floor.rotation.x = -Math.PI / 2;
   floor.position.z = 2;
   scene.add(floor);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D + 4), new THREE.MeshLambertMaterial({ map: T.ceilingTexture(W / 0.6, (D + 4) / 0.6), emissive: 0x6a6a66 }));
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D + 4), new THREE.MeshLambertMaterial({ map: T.ceilingTexture(W / 0.6, (D + 4) / 0.6), emissive: 0x000000 }));
   ceil.rotation.x = Math.PI / 2;
   const ceilMat = ceil.material;
   ceil.position.set(0, CEIL, 2);
@@ -468,24 +468,29 @@ export function buildFloor(scene) {
   scene.add(clock2);
 
   // ---- 照明 ----
-  const hemi = new THREE.HemisphereLight(0xeef3ff, 0x6c6a62, 2.1);
+  // 閉庁後：天井灯はほとんど消え、青緑がかった蛍光灯が数本だけ点いている。
+  // 他は赤い消火栓灯、緑の非常口誘導灯、自販機の明かりだけ。
+  const hemi = new THREE.HemisphereLight(0x1c3442, 0x0a0505, 0.5);
   scene.add(hemi);
   const diffuser = T.diffuserTexture();
   diffuser.rotation = Math.PI / 2;
   diffuser.center.set(0.5, 0.5);
   mats.lightPanel.map = diffuser;
+  mats.lightPanel.color.set(0x2a3030); // 消えている蛍光灯
   const panelGeo = new THREE.PlaneGeometry(1.2, 0.3);
   panelGeo.rotateX(Math.PI / 2);
   const frameGeo = new RoundedBoxGeometry(1.32, 0.06, 0.42, 2, 0.02);
-  const frameMat = new THREE.MeshLambertMaterial({ color: 0xe4e4e0, emissive: 0x404040 });
+  const frameMat = new THREE.MeshLambertMaterial({ color: 0x9a9c98 });
   const lightPositions = [];
   for (let x = -16; x <= 16; x += 4) for (let z = -10; z <= 10; z += 4) lightPositions.push([x, z]);
-  const flickerIdx = new Set([7, 22, 31, 40]);
-  const normal = lightPositions.filter((_, i) => !flickerIdx.has(i));
-  const inst = new THREE.InstancedMesh(panelGeo, mats.lightPanel, normal.length);
+  // 点いている蛍光灯 [x, z, 点滅のしやすさ]
+  const onLights = [[-12, -6, 0.05], [4, -6, 0.6], [12, -2, 0.1], [8, 6, 0.15, 0xffa04a], [-4, 10, 0.45], [-12, 6, 0.25]];
+  const isOn = (x, z) => onLights.some(([ox, oz]) => ox === x && oz === z);
+  const off = lightPositions.filter(([x, z]) => !isOn(x, z));
+  const inst = new THREE.InstancedMesh(panelGeo, mats.lightPanel, off.length);
   const frames = new THREE.InstancedMesh(frameGeo, frameMat, lightPositions.length);
   const mtx = new THREE.Matrix4();
-  normal.forEach(([x, z], i) => {
+  off.forEach(([x, z], i) => {
     mtx.makeTranslation(x, CEIL - 0.061, z);
     inst.setMatrixAt(i, mtx);
   });
@@ -494,33 +499,103 @@ export function buildFloor(scene) {
     frames.setMatrixAt(i, mtx);
   });
   scene.add(inst, frames);
-  // 床に映る光だまり（磨かれた床の照り返し）
-  const glowQuads = lightPositions.map(([x, z]) => {
-    const g = new THREE.PlaneGeometry(2.4, 1.0);
+  const FLUO = new THREE.Color(0xb8ffe8);
+  onLights.forEach(([x, z, flick, warm]) => {
+    // 総合案内の上だけ、切れかけた電球色の灯り
+    const col = warm ? new THREE.Color(warm) : FLUO;
+    const mat = new THREE.MeshBasicMaterial({ color: col.clone(), map: diffuser });
+    const m = new THREE.Mesh(panelGeo, mat);
+    m.position.set(x, CEIL - 0.061, z);
+    scene.add(m);
+    const l = new THREE.PointLight(warm ? 0xff8a30 : 0x9cf5d6, 16, 11, 1.7);
+    l.position.set(x, CEIL - 0.5, z);
+    scene.add(l);
+    flickers.push({ type: 'fluo', mat, color: col, light: l, base: 16, flick, phase: Math.random() * 100, x, z });
+  });
+  // 床に映る光だまり（点いている灯りの下だけ）
+  const glowQuads = onLights.map(([x, z]) => {
+    const g = new THREE.PlaneGeometry(3.2, 1.6);
     g.rotateX(-Math.PI / 2);
     g.translate(x, 0.006, z);
     return g;
   });
-  const glow = new THREE.Mesh(mergeGeometries(glowQuads), new THREE.MeshBasicMaterial({ map: T.glowTexture(), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const glowMat = new THREE.MeshBasicMaterial({ map: T.glowTexture(), color: 0x7fffd0, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+  const glow = new THREE.Mesh(mergeGeometries(glowQuads), glowMat);
   glow.renderOrder = 1;
   scene.add(glow);
-  const points = [];
-  [...flickerIdx].forEach((i) => {
-    const [x, z] = lightPositions[i];
-    const mat = new THREE.MeshBasicMaterial({ color: 0xf4f8ff, map: diffuser });
-    const m = new THREE.Mesh(panelGeo, mat);
-    m.position.set(x, CEIL - 0.061, z);
-    scene.add(m);
-    flickers.push({ mesh: m, mat, phase: Math.random() * 100, light: null, x, z });
-  });
-  // 点光源は少数だけ（点滅に合わせて明るさを変える）
-  flickers.slice(0, 3).forEach((f) => {
-    const l = new THREE.PointLight(0xeef4ff, 6, 9, 1.6);
-    l.position.set(f.x, CEIL - 0.4, f.z);
+
+  // 消火栓（赤い表示灯が壁を真っ赤に染める）
+  function hydrant(x, z, yaw) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = yaw;
+    const boxM = new THREE.MeshLambertMaterial({ color: 0x9a1612 });
+    const body = new THREE.Mesh(new RoundedBoxGeometry(0.9, 1.1, 0.18, 2, 0.03), boxM);
+    body.position.set(0, 0.95, 0.09);
+    g.add(body);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.22), new THREE.MeshBasicMaterial({ map: T.textTexture('消 火 栓', { w: 256, h: 80, bg: '#a31512', fg: '#f5e6d8', size: 44 }) }));
+    label.position.set(0, 1.25, 0.185);
+    g.add(label);
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xff1a10 });
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), lampMat);
+    lamp.rotation.x = Math.PI / 2;
+    lamp.position.set(0, 1.75, 0.02);
+    g.add(lamp);
+    scene.add(g);
+    const l = new THREE.PointLight(0xff2010, 10, 12, 1.4);
+    l.position.copy(new THREE.Vector3(0, 1.8, 0.6).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(g.position));
     scene.add(l);
-    f.light = l;
-    points.push(l);
-  });
+    flickers.push({ type: 'pulse', mat: lampMat, color: new THREE.Color(0xff1a10), light: l, base: 10, phase: Math.random() * 10 });
+  }
+  hydrant(BOUNDS.minX + 0.01, 0.75, Math.PI / 2);
+  hydrant(15.6, 6.6, -Math.PI / 2);
+
+  // 非常口の誘導灯（シャッターの上）
+  const exitMat = new THREE.MeshBasicMaterial({ map: T.textTexture(['非常口  EXIT'], { w: 256, h: 96, bg: '#14c45a', fg: '#ffffff', size: 40 }) });
+  const exit = new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.3, 0.08, 2, 0.02), [frameMat, frameMat, frameMat, frameMat, frameMat, exitMat]);
+  exit.rotation.y = Math.PI;
+  exit.position.set(0, 3.02, 11.9);
+  scene.add(exit);
+  const exitL = new THREE.PointLight(0x30ff80, 2.5, 6, 1.5);
+  exitL.position.set(0, 2.8, 11.3);
+  scene.add(exitL);
+  flickers.push({ type: 'steady', mat: exitMat, color: new THREE.Color(1, 1, 1), light: exitL, base: 2.5 });
+
+  // 自販機（入口わきの冷たい白い光）
+  {
+    const g = new THREE.Group();
+    g.position.set(4.45, 0, 11.55);
+    g.rotation.y = Math.PI;
+    const body = new THREE.Mesh(new RoundedBoxGeometry(1.0, 1.85, 0.75, 2, 0.04), new THREE.MeshLambertMaterial({ color: 0xcfd3d6 }));
+    body.position.y = 0.925;
+    g.add(body);
+    const c = T.makeCanvas(128, 256);
+    const cg = c.getContext('2d');
+    cg.fillStyle = '#e8f4ff';
+    cg.fillRect(0, 0, 128, 256);
+    const cols = ['#c0392b', '#2e86c1', '#27ae60', '#f39c12', '#8e44ad', '#16a085'];
+    for (let r = 0; r < 3; r++)
+      for (let k = 0; k < 6; k++) {
+        cg.fillStyle = cols[(r * 2 + k) % 6];
+        cg.fillRect(8 + k * 19, 16 + r * 52, 12, 30);
+        cg.fillStyle = '#333';
+        cg.fillRect(8 + k * 19, 50 + r * 52, 12, 5);
+      }
+    cg.fillStyle = '#1c2a36';
+    cg.fillRect(0, 180, 128, 76);
+    cg.fillStyle = '#05070a';
+    cg.fillRect(20, 215, 88, 26);
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.7), new THREE.MeshBasicMaterial({ map: T.toTex(c) }));
+    front.position.set(0, 0.95, 0.38);
+    g.add(front);
+    scene.add(g);
+    colliders.push({ minX: 3.95, maxX: 4.95, minZ: 11.15, maxZ: 11.95, minY: 0, maxY: 1.85, occlude: true });
+    ao(3.95, 4.95, 11.15, 11.95, 0.2, 1);
+    const l = new THREE.PointLight(0xdff2ff, 8, 7, 1.6);
+    l.position.set(4.45, 1.2, 10.6);
+    scene.add(l);
+    flickers.push({ type: 'steady', mat: front.material, color: new THREE.Color(1, 1, 1), light: l, base: 8 });
+  }
 
   // 接地の陰を1枚のメッシュにまとめる
   {
@@ -538,8 +613,8 @@ export function buildFloor(scene) {
     scene.add(aoMesh);
   }
 
-  scene.fog = new THREE.Fog(0x2b2d2c, 14, 42);
-  scene.background = new THREE.Color(0x101112);
+  scene.fog = new THREE.Fog(0x05080a, 4, 26);
+  scene.background = new THREE.Color(0x020304);
 
   return {
     colliders,

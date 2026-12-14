@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#000000" />
   <title>転出届</title>
   <meta name="claude:search" content="閉庁間際の市役所を舞台にした一人称3Dホラーゲーム。整理券を取り、呼ばれた窓口で書類を集めて転出届を提出し、シャッターから脱出する。謎の職員「担当の者」に見つからないよう、しゃがんだりベンチに座ったりして隠れる。白い蛍光灯のローポリの庁舎で、PCとスマホで遊べる。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Yuji+Syuku&display=swap" />
   <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
@@ -21,7 +24,7 @@
       <ul id="docs-list"><li class="empty">（なし）</li></ul>
       <div id="objective"></div>
     </div>
-    <canvas id="hud-clock" width="200" height="200"></canvas>
+    <canvas id="hud-clock" width="56" height="56"></canvas>
     <div id="hud-time"></div>
     <div id="crosshair"></div>
     <div id="prompt"></div>
@@ -48,18 +51,21 @@
 
   <!-- タイトル -->
   <div id="title" class="screen">
-    <div class="title-inner">
-      <div class="title-small">○○市役所 1階 市民ホール</div>
+    <div class="title-mark">
       <h1>転出届</h1>
+      <div class="title-roman">TENSHUTSU&nbsp;TODOKE</div>
+    </div>
+    <div class="title-inner">
+      <div class="title-small">○○市役所 1階 市民ホール ／ 16:45</div>
       <div class="title-sub">閉庁まで、あと三十分です。</div>
       <label class="name-label">申請者氏名
-        <input id="name-input" type="text" maxlength="10" placeholder="例：山田 太郎" autocomplete="off" />
+        <input id="name-input" type="text" maxlength="10" placeholder="山田 太郎" autocomplete="off" />
       </label>
       <button id="start-btn" class="btn">受付を始める</button>
       <div class="howto">
-        <p class="pc-only">WASD：移動 / マウス：視点 / E：調べる・手続き / C：しゃがむ / Tab：書類</p>
-        <p class="touch-only">左下スティック：移動 / 右側スワイプ：視点 / ボタン：調べる・しゃがむ・書類</p>
-        <p>整理券を取り、呼ばれた窓口で手続きを。必要書類を揃えて総合案内へ転出届を提出してください。</p>
+        <p class="pc-only">WASD 移動 ／ マウス 視点 ／ E 調べる ／ C しゃがむ ／ Tab 書類</p>
+        <p class="touch-only">左下スティック 移動 ／ 右側スワイプ 視点 ／ ボタン 調べる・しゃがむ・書類</p>
+        <p>整理券を取り、呼ばれた窓口で手続きを。<br />書類を揃えて、総合案内へ提出してください。</p>
         <p class="dim">担当の者には、お気をつけください。</p>
       </div>
     </div>
