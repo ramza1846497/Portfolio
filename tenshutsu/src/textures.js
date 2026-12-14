@@ -225,7 +225,9 @@ export function faceTexture({ smile = false, eyesOpen = true, skin = '#e3c3a5' }
   const c = canvas(128, 128);
   const g = c.getContext('2d');
   g.fillStyle = skin;
-  g.fillRect(0, 0, 128, 128);
+  g.beginPath();
+  g.ellipse(64, 66, 58, 62, 0, 0, Math.PI * 2);
+  g.fill();
   // 眉
   g.strokeStyle = '#3a2a20';
   g.lineWidth = 3;
@@ -261,12 +263,12 @@ export function faceTexture({ smile = false, eyesOpen = true, skin = '#e3c3a5' }
     g.fillRect(80, 61, 12, 2);
   }
   // 鼻
-  g.strokeStyle = 'rgba(120,80,60,0.5)';
-  g.lineWidth = 2;
+  g.strokeStyle = 'rgba(150,100,80,0.35)';
+  g.lineWidth = 1.5;
   g.beginPath();
-  g.moveTo(64, 66);
-  g.lineTo(61, 80);
-  g.lineTo(66, 81);
+  g.moveTo(62, 72);
+  g.lineTo(60, 80);
+  g.lineTo(65, 81);
   g.stroke();
   // 口
   g.strokeStyle = '#7a3f36';

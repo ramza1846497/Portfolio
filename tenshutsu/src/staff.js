@@ -1,7 +1,7 @@
 // 普通の職員NPC
 import * as THREE from 'three';
 import { createHumanoid, setSeated } from './humanoid.js';
-import { nameTagTexture } from './textures.js';
+import { nameTagTexture, faceTexture } from './textures.js';
 import { WINDOWS, BACK_SEATS } from './floor.js';
 
 export const SURNAMES = ['佐藤', '鈴木', '高橋', '田中', '伊藤', '渡辺', '山本', '中村', '小林', '加藤', '吉田', '山田', '松本', '井上', '木村', '斎藤', '清水', '森'];
@@ -10,6 +10,9 @@ export class StaffManager {
   constructor(scene, reservedBackSeat) {
     this.scene = scene;
     this.list = [];
+    // 普通の職員はまばたきする（担当の者はしない）
+    this.faceOpen = faceTexture({ eyesOpen: true });
+    this.faceClosed = faceTexture({ eyesOpen: false });
     const names = [...SURNAMES].sort(() => Math.random() - 0.5);
     let ni = 0;
     Object.values(WINDOWS).forEach((w) => {
@@ -24,13 +27,14 @@ export class StaffManager {
 
   add({ pos, yaw, dept, name, windowNo = null, reading = false }) {
     const tex = nameTagTexture(dept, name);
-    const h = createHumanoid({ nameTex: tex, chair: true, faceMode: reading ? 'reading' : 'normal' });
+    const h = createHumanoid({ nameTex: tex, chair: true, faceMode: reading ? 'reading' : 'normal', faceTex: this.faceOpen });
+    h.faceMat = h.face.material = new THREE.MeshBasicMaterial({ map: this.faceOpen, alphaTest: 0.5 });
     setSeated(h);
     h.root.position.set(pos[0], 0, pos[1]);
     h.root.rotation.y = yaw;
     if (reading) h.head.rotation.x = -0.05;
     this.scene.add(h.root);
-    const npc = { h, dept, name, windowNo, reading, phase: Math.random() * 10, yaw };
+    const npc = { h, dept, name, windowNo, reading, phase: Math.random() * 10, yaw, blinkT: Math.random() * 4 };
     this.list.push(npc);
     return npc;
   }
@@ -55,6 +59,14 @@ export class StaffManager {
       } else {
         n.h.head.rotation.y += (Math.sin(t * 0.3 + n.phase) * 0.15 - n.h.head.rotation.y) * Math.min(1, dt * 2);
         if (!n.reading) n.h.head.rotation.x += (0.3 - n.h.head.rotation.x) * Math.min(1, dt * 2);
+      }
+      n.blinkT -= dt;
+      if (n.blinkT <= 0) {
+        n.h.faceMat.map = this.faceClosed;
+        if (n.blinkT < -0.12) {
+          n.h.faceMat.map = this.faceOpen;
+          n.blinkT = 2 + Math.random() * 4;
+        }
       }
       // 事務作業の小さな動き
       n.h.arms[0].rotation.x = -0.75 + Math.sin(t * 7 + n.phase) * 0.03;

@@ -81,14 +81,14 @@ export function createHumanoid(opts = {}) {
   const head = new THREE.Group();
   head.position.y = 0.17;
   neck.add(head);
-  head.add(part(S.head, S.skin, 0.11, 0.13, 0.115));
+  head.add(part(S.head, S.skin, 0.105, 0.125, 0.11));
   const hair = part(S.hairGeo, S.hair, 0.118, 0.14, 0.125, 0, 0.01, -0.012);
   hair.rotation.x = -0.25;
   head.add(hair);
   // 顔
-  const faceMat = new THREE.MeshBasicMaterial({ map: opts.faceTex || T.faceTexture({ eyesOpen: Math.random() > 0.3 }), transparent: false });
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.2), faceMat);
-  face.position.set(0, -0.01, 0.107);
+  const faceMat = new THREE.MeshBasicMaterial({ map: opts.faceTex || T.faceTexture({ eyesOpen: Math.random() > 0.3 }), alphaTest: 0.5 });
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.22), faceMat);
+  face.position.set(0, -0.012, 0.114);
   head.add(face);
 
   // 顔を隠す書類（白い板）

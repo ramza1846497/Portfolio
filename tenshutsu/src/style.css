@@ -125,3 +125,10 @@ h2 { font-size: 32px; letter-spacing: 6px; font-weight: normal; font-family: "Hi
   #hud-time { top: 86px; width: 72px; font-size: 11px; }
   .howto { margin-top: 10px; font-size: 12px; }
 }
+
+#caught-text {
+  position: fixed; left: 0; right: 0; bottom: 16%; text-align: center; z-index: 9; pointer-events: none;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; font-size: 44px; letter-spacing: 14px;
+  color: #f1ece2; text-shadow: 0 0 18px #000, 0 0 4px #000; animation: caughtIn 1.6s ease-out;
+}
+@keyframes caughtIn { from { opacity: 0; letter-spacing: 30px; } }

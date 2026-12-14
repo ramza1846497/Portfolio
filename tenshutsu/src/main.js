@@ -7,6 +7,7 @@ import { AudioSys } from './audio.js';
 import { StaffManager } from './staff.js';
 import { Game } from './game.js';
 import { drawClockFace } from './textures.js';
+import { Stalker } from './stalker.js';
 
 const $ = (id) => document.getElementById(id);
 if (isTouch) document.body.classList.add('touch');
@@ -99,6 +100,7 @@ function findLook() {
 }
 
 let extraLookables = [];
+let stalker = null;
 function lookables() {
   return staff.lookables().concat(extraLookables);
 }
@@ -122,6 +124,9 @@ function startGame() {
   input.enabled = true;
   input.requestLock();
   player.reset(PLAYER_SPAWN.x, PLAYER_SPAWN.z, PLAYER_SPAWN.yaw);
+  stalker = new Stalker({ scene, world, game, player, audio, ui, camera, seatIndex: stalkerSeat, playerName: name });
+  game.stalker = stalker;
+  extraLookables = stalker.lookables();
   game.start(name);
   if (hooks.onStart) hooks.onStart(name);
 }
@@ -150,6 +155,8 @@ ui.onDocsToggle = (open) => {
 
 game.onEnd = (kind) => {
   state = 'end';
+  const ct = document.getElementById('caught-text');
+  if (ct) ct.remove();
   input.enabled = false;
   input.exitLock();
   $('touch-ui').classList.add('hidden');
@@ -164,8 +171,14 @@ game.onEnd = (kind) => {
   }
 };
 
-// 段階3以降のフック
+// 段階4以降のフック
 const hooks = { onStart: null, update: null };
+game.onCaught = () => {
+  state = 'caught';
+  ui.closeDocs();
+  $('touch-ui').classList.add('hidden');
+  $('hud').classList.add('hidden');
+};
 
 // 壁掛け時計
 let wallKey = '';
@@ -207,13 +220,16 @@ function loop() {
       }
     } else ui.prompt('');
     game.update(dt);
+    if (stalker) stalker.update(dt, t);
     if (hooks.update) hooks.update(dt, t);
     updateWallClock();
     $('btn-crouch').classList.toggle('on', player.crouching);
   } else if (state === 'title') {
     camera.position.set(0, 1.6, 9);
     camera.rotation.set(-0.05, Math.sin(t * 0.08) * 0.6, 0, 'YXZ');
-  } else if (state === 'end' || state === 'caught') {
+  } else if (state === 'caught') {
+    if (stalker) stalker.update(dt, t);
+  } else if (state === 'end') {
     if (hooks.update) hooks.update(dt, t);
   }
   input.clearFrame();
@@ -222,6 +238,6 @@ function loop() {
 updateWallClock();
 loop();
 
-export const ctx = { scene, camera, player, world, input, ui, audio, staff, game, hooks, stalkerSeat, setState: (s) => (state = s), getState: () => state, setExtraLookables: (l) => (extraLookables = l) };
+export const ctx = { getStalker: () => stalker, scene, camera, player, world, input, ui, audio, staff, game, hooks, stalkerSeat, setState: (s) => (state = s), getState: () => state, setExtraLookables: (l) => (extraLookables = l) };
 // デバッグ用
 window.__game = { ...ctx, startGame };

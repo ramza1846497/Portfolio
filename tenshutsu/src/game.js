@@ -222,6 +222,7 @@ export class Game {
       this.staffSay(no, '順番をお守りください。');
       this.audio.denied();
       this.bumpAlert(18);
+      if (this.stalker) this.stalker.notify(WINDOWS[no].stand[0], WINDOWS[no].stand[1]);
       return;
     }
     this.process(no);
@@ -354,7 +355,9 @@ export class Game {
     this.alert = Math.min(100, this.alert + dt * 0.22);
     if (!this.released && this.alert >= ALERT_RELEASE && this.phase !== 'over') {
       this.released = true;
-      this.broadcast('お客様のご案内のため、担当の者が参ります。そのまま、お待ちください。', {
+      this.paQueue.unshift({
+        text: 'お客様のご案内のため、担当の者が参ります。そのまま、お待ちください。',
+        chime: true,
         onStart: () => this.stalker && this.stalker.release(),
       });
     }
@@ -426,5 +429,6 @@ export class Game {
     if (this.phase === 'over' || this.phase === 'clear') return;
     this.phase = 'over';
     this.paQueue = [];
+    if (this.onCaught) this.onCaught();
   }
 }
