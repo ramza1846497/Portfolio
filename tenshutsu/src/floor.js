@@ -92,6 +92,7 @@ export function buildFloor(scene) {
   scene.add(floor);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D + 4), new THREE.MeshLambertMaterial({ map: T.ceilingTexture(W / 0.6, (D + 4) / 0.6), emissive: 0x6a6a66 }));
   ceil.rotation.x = Math.PI / 2;
+  const ceilMat = ceil.material;
   ceil.position.set(0, CEIL, 2);
   scene.add(ceil);
 
@@ -414,6 +415,7 @@ export function buildFloor(scene) {
     interactPoints,
     hemi,
     mats,
+    ceilMat,
   };
 }
 

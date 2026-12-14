@@ -8,6 +8,7 @@ import { StaffManager } from './staff.js';
 import { Game } from './game.js';
 import { drawClockFace } from './textures.js';
 import { Stalker } from './stalker.js';
+import { AnomalySys } from './anomaly.js';
 
 const $ = (id) => document.getElementById(id);
 if (isTouch) document.body.classList.add('touch');
@@ -45,15 +46,19 @@ function updateLights(t, dt) {
   if (world.lightsOut) {
     world.hemi.intensity += (0.05 - world.hemi.intensity) * Math.min(1, dt * 3);
     world.mats.lightPanel.color.setScalar(0.08);
+    world.ceilMat.emissive.multiplyScalar(1 - Math.min(1, dt * 3));
+    scene.fog.color.multiplyScalar(1 - Math.min(1, dt * 2));
     for (const f of world.flickers) {
       f.mat.color.setScalar(0.08);
       if (f.light) f.light.intensity = 0;
     }
     return;
   }
+  // 異変化の瞬間や追跡中は点滅が激しくなる
+  const agitated = (anomaly && anomaly.flash > 0) || (stalker && stalker.state === 'chase');
   for (const f of world.flickers) {
     const s = t + f.phase;
-    const burst = Math.sin(s * 0.7) > 0.86;
+    const burst = agitated || Math.sin(s * 0.7) > 0.86;
     const on = burst ? Math.random() > 0.45 : Math.random() > 0.01;
     f.mat.color.setScalar(on ? 0.96 : 0.15);
     if (f.light) f.light.intensity = on ? 6 : 0.4;
@@ -101,6 +106,7 @@ function findLook() {
 
 let extraLookables = [];
 let stalker = null;
+let anomaly = null;
 function lookables() {
   return staff.lookables().concat(extraLookables);
 }
@@ -126,6 +132,8 @@ function startGame() {
   player.reset(PLAYER_SPAWN.x, PLAYER_SPAWN.z, PLAYER_SPAWN.yaw);
   stalker = new Stalker({ scene, world, game, player, audio, ui, camera, seatIndex: stalkerSeat, playerName: name });
   game.stalker = stalker;
+  anomaly = new AnomalySys({ world, game, audio, player });
+  game.anomaly = anomaly;
   extraLookables = stalker.lookables();
   game.start(name);
   if (hooks.onStart) hooks.onStart(name);
@@ -189,6 +197,7 @@ function updateWallClock() {
   wallKey = key;
   drawClockFace(world.clockCanvas, c.h, c.m);
   world.clockTex.needsUpdate = true;
+  if (state === 'play') audio.clockTick();
 }
 
 // ---- ループ ----
@@ -221,6 +230,7 @@ function loop() {
     } else ui.prompt('');
     game.update(dt);
     if (stalker) stalker.update(dt, t);
+    if (anomaly) anomaly.update(dt);
     if (hooks.update) hooks.update(dt, t);
     updateWallClock();
     $('btn-crouch').classList.toggle('on', player.crouching);

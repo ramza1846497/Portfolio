@@ -92,9 +92,9 @@ body:not(.touch) .touch-only { display: none; }
 #doc-nav button { background: #333; color: #eee; border: 1px solid #666; padding: 8px 14px; font-family: inherit; font-size: 14px; }
 
 /* ---- 画面 ---- */
-.screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.88); z-index: 10; text-align: center; }
+.screen { position: fixed; inset: 0; display: flex; align-items: safe center; justify-content: center; overflow-y: auto; background: rgba(0,0,0,0.88); z-index: 10; text-align: center; }
 #title { background: radial-gradient(ellipse at center, #1a1d1c 0%, #000 75%); }
-.title-inner { padding: 24px; max-width: 560px; }
+.title-inner { padding: 24px; max-width: 560px; margin: auto; }
 .title-small { color: #889; font-size: 13px; letter-spacing: 2px; }
 h1 { font-size: 64px; letter-spacing: 18px; margin: 10px 0 6px; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; font-weight: normal; }
 h2 { font-size: 32px; letter-spacing: 6px; font-weight: normal; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
@@ -124,6 +124,12 @@ h2 { font-size: 32px; letter-spacing: 6px; font-weight: normal; font-family: "Hi
   #hud-clock { width: 72px; height: 72px; }
   #hud-time { top: 86px; width: 72px; font-size: 11px; }
   .howto { margin-top: 10px; font-size: 12px; }
+}
+@media (max-height: 500px) {
+  h1 { font-size: 36px; margin: 4px 0; }
+  .title-sub { margin-bottom: 10px; }
+  .name-label { margin-bottom: 10px; }
+  .title-inner { padding: 10px 24px; }
 }
 
 #caught-text {
