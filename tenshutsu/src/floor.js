@@ -137,9 +137,9 @@ export function buildFloor(scene) {
   colliders.push(shutterCollider);
   interactPoints.shutter = new THREE.Vector3(0, 1.2, 11.9);
   const shutterSign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshBasicMaterial({ map: T.textTexture(['本日の業務は終了しました'], { w: 512, h: 128, bg: '#fafafa', fg: '#222', size: 40 }) }));
-  shutterSign.position.set(0, 1.6, 11.92);
+  shutterSign.position.set(0, 1.6 - 2.85 / 2, -0.08);
   shutterSign.rotation.y = Math.PI;
-  scene.add(shutterSign);
+  shutter.add(shutterSign);
 
   // ---- カウンター ----
   function counterX(minX, maxX, zc) {
