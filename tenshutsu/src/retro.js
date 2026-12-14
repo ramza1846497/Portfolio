@@ -1,7 +1,7 @@
 // PS1風の画づくり：低解像度レンダリング＋頂点スナップ＋ニアレスト補間＋ディザ減色＋VHSノイズ
 import * as THREE from 'three';
 
-export const RETRO_HEIGHT = 360; // 内部解像度（縦）
+export const RETRO_HEIGHT = 240; // 内部解像度（縦）
 
 const snapUniform = { value: new THREE.Vector2(160, 120) };
 
@@ -46,10 +46,61 @@ function patchMaterial(m) {
 }
 
 export function retroify(root) {
+  const textMeshes = [];
   root.traverse((o) => {
-    if (!o.material) return;
+    if (o.isLight) o.layers.enable(TEXT_LAYER);
+    if (!o.material || o.userData.textClone) return;
     (Array.isArray(o.material) ? o.material : [o.material]).forEach(patchMaterial);
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    if (o.isMesh && ms.some((m) => m.map && m.map.userData.crisp) && !o.userData.hasTextClone) textMeshes.push(o);
   });
+  textMeshes.forEach(addTextClone);
+}
+
+// ---- 文字の入った面（案内板・名札・時計など）だけは高解像度で描く ----
+// 低解像度で描いた深度と比べて、手前に何かあるところは描かない
+export const TEXT_LAYER = 1;
+const textUniforms = {
+  uSceneDepth: { value: null },
+  uFullRes: { value: new THREE.Vector2(1, 1) },
+  uNear: { value: 0.05 },
+  uFar: { value: 100 },
+};
+function makeTextMat(src) {
+  // 同じ種類の材質を複製するので、照明の当たり方は元と同じになる
+  const m = src.clone();
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uSnap = snapUniform;
+    Object.assign(sh.uniforms, textUniforms);
+    sh.vertexShader = 'uniform vec2 uSnap;\n' + sh.vertexShader.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      if (gl_Position.w > 0.0) {
+        vec2 ndc = gl_Position.xy / gl_Position.w;
+        ndc = floor(ndc * uSnap + 0.5) / uSnap;
+        gl_Position.xy = ndc * gl_Position.w;
+      }`,
+    );
+    sh.fragmentShader = 'uniform sampler2D uSceneDepth;\nuniform vec2 uFullRes;\nuniform float uNear;\nuniform float uFar;\n'
+      + 'float lin(float d) { return (uNear * uFar) / (uFar - d * (uFar - uNear)); }\n'
+      + sh.fragmentShader.replace('void main() {', `void main() {
+        float sd = lin(texture2D(uSceneDepth, gl_FragCoord.xy / uFullRes).r);
+        float fd = lin(gl_FragCoord.z);
+        if (fd > sd + 0.08 + fd * 0.02) discard;`);
+  };
+  return m;
+}
+
+function addTextClone(o) {
+  o.userData.hasTextClone = true;
+  const mat = Array.isArray(o.material) ? o.material.map(makeTextMat) : makeTextMat(o.material);
+  const c = new THREE.Mesh(o.geometry, mat);
+  c.userData.textClone = true;
+  c.userData.srcMesh = o;
+  c.layers.set(TEXT_LAYER);
+  c.renderOrder = o.renderOrder;
+  c.frustumCulled = o.frustumCulled;
+  o.add(c);
 }
 
 const POST_VERT = /* glsl */ `
@@ -63,6 +114,7 @@ const POST_FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tDiffuse;
 uniform vec2 uRes;
+uniform sampler2D tText;
 uniform float uTime;
 uniform float uRed;
 uniform float uNoise;
@@ -80,14 +132,17 @@ void main() {
   float band = step(0.985, hash(vec2(floor(uTime * 6.0), floor(line / 6.0))));
   float roll = fract(uTime * 0.07);
   float tear = smoothstep(0.02, 0.0, abs(uv.y - roll)) * 0.006;
-  uv.x += sin(line * 0.9 + uTime * 23.0) * 0.0005 * (1.0 + uNoise * 3.0) + band * 0.004 * (hash(vec2(line, uTime)) - 0.5) + tear;
+  uv.x += sin(line * 0.9 + uTime * 23.0) * 0.0005 * (1.0 + uNoise * 3.0) + band * 0.006 * (hash(vec2(line, uTime)) - 0.5) + tear;
 
   // 色ずれ
-  float ca = (0.6 + uNoise * 2.5) / uRes.x;
+  float ca = (1.2 + uNoise * 2.5) / uRes.x;
   vec3 c;
   c.r = texture2D(tDiffuse, uv + vec2(ca, 0.0)).r;
   c.g = texture2D(tDiffuse, uv).g;
   c.b = texture2D(tDiffuse, uv - vec2(ca, 0.0)).b;
+  // 文字の面は高解像度のものを重ねる
+  vec4 tx = texture2D(tText, uv);
+  c = mix(c, tx.rgb, tx.a);
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
 
   // 色調：彩度を強め、暗部は青緑へ、明部はオレンジへ寄せる
@@ -106,11 +161,11 @@ void main() {
   // フィルムの粒子とVHSノイズ帯
   vec2 px = floor(vUv * uRes);
   float g = hash(px + fract(uTime * 13.0) * 100.0);
-  c += (g - 0.5) * (0.035 + uNoise * 0.25);
-  c += band * 0.05 * hash(px.yx + uTime);
+  c += (g - 0.5) * (0.05 + uNoise * 0.25);
+  c += band * 0.08 * hash(px.yx + uTime);
 
   // 4x4ディザで減色（PS1らしい階調の粗さ）
-  float levels = 26.0;
+  float levels = 18.0;
   c = floor(c * levels + bayer4(px)) / levels;
 
   // 走査線
@@ -129,8 +184,18 @@ export class RetroPipeline {
       colorSpace: THREE.SRGBColorSpace,
       depthBuffer: true,
     });
+    this.rt.depthTexture = new THREE.DepthTexture(4, 4);
+    // 文字の面だけを描く高解像度ターゲット（透明な部分は低解像度の画がそのまま見える）
+    this.textRt = new THREE.WebGLRenderTarget(4, 4, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      colorSpace: THREE.SRGBColorSpace,
+      depthBuffer: true,
+    });
+    textUniforms.uSceneDepth.value = this.rt.depthTexture;
     this.uniforms = {
       tDiffuse: { value: this.rt.texture },
+      tText: { value: this.textRt.texture },
       uRes: { value: new THREE.Vector2(4, 4) },
       uTime: { value: 0 },
       uRed: { value: 0 },
@@ -148,6 +213,10 @@ export class RetroPipeline {
     const rh = RETRO_HEIGHT;
     const rw = Math.max(1, Math.round((rh * w) / h));
     this.rt.setSize(rw, rh);
+    const pr = Math.min(window.devicePixelRatio || 1, 2);
+    const fw = Math.round(w * pr), fh = Math.round(h * pr);
+    this.textRt.setSize(fw, fh);
+    textUniforms.uFullRes.value.set(fw, fh);
     this.uniforms.uRes.value.set(rw, rh);
     // 頂点スナップのグリッドは内部解像度の半分
     snapUniform.value.set(rw / 2, rh / 2);
@@ -158,6 +227,18 @@ export class RetroPipeline {
     const r = this.renderer;
     r.setRenderTarget(this.rt);
     r.render(scene, camera);
+    // 文字の面だけ高解像度で描き直す
+    textUniforms.uNear.value = camera.near;
+    textUniforms.uFar.value = camera.far;
+    const bg = scene.background, mask = camera.layers.mask;
+    scene.background = null;
+    camera.layers.set(TEXT_LAYER);
+    r.setRenderTarget(this.textRt);
+    r.setClearColor(0x000000, 0);
+    r.clear();
+    r.render(scene, camera);
+    camera.layers.mask = mask;
+    scene.background = bg;
     r.setRenderTarget(null);
     r.render(this.postScene, this.postCam);
   }

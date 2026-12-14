@@ -287,4 +287,4 @@ loop();
 
 export const ctx = { getStalker: () => stalker, scene, camera, player, world, input, ui, audio, staff, game, hooks, stalkerSeat, setState: (s) => (state = s), getState: () => state, setExtraLookables: (l) => (extraLookables = l) };
 // デバッグ用
-window.__game = { ...ctx, startGame, renderer };
+window.__game = { ...ctx, startGame, renderer, retro };
